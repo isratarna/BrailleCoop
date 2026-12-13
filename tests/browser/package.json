@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "description": "Browser tests only. The app itself has no dependencies.",
+  "scripts": {
+    "test": "node session.js && node stress.js && node browsers.js && node a11y.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "lighthouse": "13.8.0",
+    "playwright": "1.66.0",
+    "puppeteer-core": "26.1.0"
+  }
+}
