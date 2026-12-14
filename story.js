@@ -4,7 +4,7 @@
 const VOICES = {
   narrator: { pitch: 1, rate: 0.95 },
   chicks: { pitch: 1.8, rate: 1.15 },
-  hen: { pitch: 0.8, rate: 0.9 },
+  hen: { pitch: 1.25, rate: 0.88 },
   rooster: { pitch: 0.5, rate: 0.95 },
 };
 
@@ -36,9 +36,15 @@ const STORY = {
   firstLesson: ['narrator', 'Feel down the left side, 1, 2, 3, then down the right side, 4, 5, 6.'],
   found: n => ['narrator', n === 1 ? 'You found the chick!' : n === 2 ? 'You found both chicks!' : `You found all ${n} chicks!`],
   ask: ['narrator', 'Which letter do the chicks make?'],
+  yes: letter => ['narrator', `Yes! The letter ${letter.toUpperCase()}!`],
   hatch: n => ['chicks', `Peep peep! ${NUMBERS[n]} new ${n === 1 ? 'chick' : 'chicks'} for your farm!`],
   again: ['narrator', "The chicks are still sleeping. Let's feel again!"],
+  // After a spoken answer. Never "wrong": the phone may have misheard.
+  heard: it => ['narrator', `I heard ${it > 0 ? 'cup' : 'the letter'} ${it.toUpperCase()}. Feel again, or say it once more!`],
+  unheard: ['narrator', "I didn't catch that. Say it once more!"],
+  noEar: ['narrator', "I can't listen right now. Farmer, hold Yes instead."],
   tell: (letter, cups) => ['narrator', `This is the letter ${letter.toUpperCase()}. ${cups.length === 1 ? 'A chick' : 'Chicks'} in ${cupList(cups)}.`],
+  introduce: (letter, cups) => ['narrator', `${STORY.tell(letter, cups)[1]} Can you say it?`],
 
   challenge: ['narrator', 'Here comes a challenge! First, feel a letter you know.'],
   changed: ['narrator', 'Something changed! Which cup is new?'],

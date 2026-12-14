@@ -8,13 +8,18 @@ let failed = 0;
 const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 
 const spy = () => {
-  window.log = []; window.spoken = []; window.tones = 0;
-  Navigator.prototype.vibrate = function (p) { log.push(Array.isArray(p) ? 'pattern' : p); return true; };
+  window.log = []; window.spoken = []; window.tones = 0; window.longest = 0;
+  Navigator.prototype.vibrate = function (p) { log.push(p === 1 ? 0 : p); /* 1 ms is how the app stops a buzz */ longest = Math.max(longest, ...[p].flat()); return true; };
   // Fake speech: deterministic, ends after 150 ms, honours cancel.
   let queue = [], busy = false, timer;
   const next = () => { const u = queue.shift(); if (!u) { busy = false; return; } busy = true; spoken.push(u.text); timer = setTimeout(() => { u.onend && u.onend({}); next(); }, 150); };
-  const fake = { get speaking() { return busy; }, get pending() { return queue.length > 0; }, speak(u) { queue.push(u); if (!busy) next(); }, cancel() { clearTimeout(timer); queue = []; busy = false; } };
+  const fake = { getVoices: () => [{ name: 'Microsoft David', lang: 'en-US', localService: true }], get speaking() { return busy; }, get pending() { return queue.length > 0; }, speak(u) { queue.push(u); if (!busy) next(); }, cancel() { clearTimeout(timer); queue = []; busy = false; } };
   Object.defineProperty(window, 'speechSynthesis', { get: () => fake });
+  // Fake ears: the test decides what is heard.
+  window.ears = [];
+  window.webkitSpeechRecognition = class { start() { ears.push(this); setTimeout(() => this.onstart?.(), 20); } abort() { this.aborted = true; setTimeout(() => this.onend?.(), 20); } };
+  window.SpeechRecognition = undefined;
+  window.hear = (...words) => ears.at(-1).onresult({ results: [words.map(transcript => ({ transcript }))] });
   const start = OscillatorNode.prototype.start;
   OscillatorNode.prototype.start = function (...a) { window.tones++; return start.apply(this, a); };
 };
@@ -63,10 +68,12 @@ const spy = () => {
   r = await take(page);
   check('Henhouse intro and first lesson spoken', r.spoken.some(s => s.includes('top four cups')) && r.spoken.some(s => s.includes('left side')), JSON.stringify(r.spoken));
 
+  // Three new letters: each is named for the child first, and asked for at the end.
   const letters = [];
+  let helped;
   const LET = await page.evaluate(() => LETTERS);
-  for (let i = 0; i < 5; i++) {
-    const letter = (await text(page, '#answer')).replace(/[“”]/g, '');
+  for (let i = 0; i < 6; i++) {
+    const letter = await text(page, '#answer');
     letters.push(letter);
     await take(page);
     let p = await centre(page, 1);
@@ -75,15 +82,17 @@ const spy = () => {
     await touch(page, 'touchEnd', []);
     await sleep(400);
     r = await take(page);
-    const buzzes = r.log.filter(x => x === 5000).length;
+    const buzzes = r.log.filter(x => x === 300).length;
     check(`${letter}: buzzes once per raised cup`, buzzes === LET[letter].length, `${buzzes} vs ${LET[letter]} ${JSON.stringify(r.log)}`);
     check(`${letter}: a tap per empty cup`, r.tones === 6 - LET[letter].length + 2, r.tones);
     check(`${letter}: buzz is off after lifting`, r.log.at(-1) === 0);
-    check(`${letter}: says found all, then asks`, r.spoken.some(s => s.startsWith('You found')) && r.spoken.at(-1) === 'Which letter do the chicks make?', JSON.stringify(r.spoken));
+    const last = r.spoken.at(-1), named = last.startsWith(`This is the letter ${letter.toUpperCase()}.`) && last.endsWith('Can you say it?');
+    check(`${letter}: says found all, then ${i < 3 ? 'names the new letter' : 'asks'}`, r.spoken.some(s => s.startsWith('You found')) && (i < 3 ? named : last === 'Which letter do the chicks make?'), JSON.stringify(r.spoken));
     if (i === 0) {
       await page.screenshot({ path: OUT + '5-practice.png' });
       await hold(page, 'yes', 200); await sleep(100);
-      check('a quick touch on Yes does nothing', (await text(page, '#farm')).endsWith(' 0'));
+      check('a quick touch on Yes does nothing but say to hold', (await text(page, '#farm')).endsWith(' 0') && (await text(page, '#caption')).startsWith('Keep holding'), await text(page, '#caption'));
+      check('and the hint is never spoken', !(await page.evaluate(() => spoken)).some(s => s.startsWith('Keep holding')));
       const c = await centre(page, 6), y = await mid(page, '[data-act=yes]');
       await touch(page, 'touchStart', [c]); await touch(page, 'touchMove', [y]); await sleep(700); await touch(page, 'touchEnd', []);
       check('a finger sliding in from the carton does nothing', (await text(page, '#farm')).endsWith(' 0'));
@@ -96,22 +105,24 @@ const spy = () => {
       await hold(page, 'again'); await sleep(200);
       check('Again never says wrong', (await take(page)).spoken.some(s => s.includes('still sleeping')));
     }
+    if (i >= 3 && !helped && letter !== 'a') { helped = letter; await hold(page, 'again'); await sleep(200); } // a is asked again in the challenge
     await hold(page, 'yes');
-    await sleep(300);
+    await sleep(800);
     if (i === 0) await page.screenshot({ path: OUT + '6-hatched.png' });
     r = await take(page);
+    check(`${letter}: Yes says the letter`, r.spoken.includes(`Yes! The letter ${letter.toUpperCase()}!`), JSON.stringify(r.spoken));
     check(`${letter}: hatching doesn't vibrate`, r.log.every(x => x === 0), JSON.stringify(r.log));
-    await sleep(1100);
+    await sleep(800);
   }
-  check('first session is a–e, shuffled', [...letters].sort().join('') === 'abcde', letters.join(''));
+  check('first session names a, b and c, then asks for each', [letters.slice(0, 3), letters.slice(3)].every(l => l.sort().join('') === 'abc'), letters.join(''));
 
   // ---------- Mother Hen's challenge ----------
   await sleep(300);
-  check('challenge starts with a', (await text(page, '#answer')) === '“a”', await text(page, '#answer'));
+  check('challenge starts with a', (await text(page, '#answer')) === 'a', await text(page, '#answer'));
   await hold(page, 'yes'); await sleep(1500);
   r = await take(page);
   check('challenge intro spoken', r.spoken.some(s => s.includes('challenge')), JSON.stringify(r.spoken));
-  check('then asks which cup is new', (await text(page, '#answer')) === '“cup 3”' && r.spoken.some(s => s.startsWith('Something changed')), JSON.stringify(r.spoken));
+  check('then asks which cup is new', (await text(page, '#answer')) === 'cup 3' && r.spoken.some(s => s.startsWith('Something changed')), JSON.stringify(r.spoken));
   await page.screenshot({ path: OUT + '7-challenge.png' });
   await hold(page, 'yes'); await sleep(3300);
   r = await take(page);
@@ -121,27 +132,58 @@ const spy = () => {
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('braille-coop')));
   const total = [...letters, 'a', 'k'].reduce((n, l) => n + LET[l].length, 0);
   check('farm counts every chick', saved.farm === total, `${saved.farm} vs ${total}`);
-  check('a letter that needed help has no streak', saved.record[letters[0]].streak === (letters[0] === 'a' ? 1 : 0));
+  check('a letter that needed help has no streak', saved.record[helped].streak === 0);
+  check('repeating a new letter is not counted as knowing it', 'bc'.split('').every(l => saved.record[l].yes === 1), JSON.stringify(saved.record));
   check('k is met, not answered', saved.record.k.yes === 0);
   await page.reload();
   check('progress survives closing', (await text(page, '#farm-line')).includes(`${total} chicks`));
   await page.tap('#start'); await sleep(200);
   check('returning family skips setup', await visible(page) === 'ready');
 
+  // ---------- Settings: how a chick feels ----------
+  await page.goBack(); await sleep(200);
+  await page.tap('#settings'); await sleep(100);
+  check('Settings opens from the welcome screen', await visible(page) === 'setup');
+  const choose = (name, value) => page.select(`#setup [name=${name}]`, value);
+  const press = async ms => { await take(page); await touch(page, 'touchStart', [await centre(page, await page.evaluate(() => round.dots[0]))]); await sleep(ms); const held = (await take(page)).log; await touch(page, 'touchEnd', []); await sleep(50); return { held, after: (await take(page)).log }; };
+  await page.evaluate(() => { window.longest = 0; });
+  await choose('pattern', 'pulse'); await choose('gap', '150');
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem('braille-coop')).set);
+  check('pattern and break are saved', saved.pattern === 'pulse' && saved.gap === '150', JSON.stringify(saved));
+  await page.tap('#setup-done'); await page.tap('#practise'); await sleep(900);
+  r = await press(1100);
+  check('pulses while touching', r.held.filter(x => x === 120).length >= 4, JSON.stringify(r));
+  await hold(page, 'bed'); await sleep(200); await page.tap('#more');
+  await choose('pattern', 'continuous'); await choose('gap', '100');
+  await page.tap('#setup-done'); await page.tap('#practise'); await sleep(900);
+  await page.evaluate(() => { window.starts = []; addEventListener('touchstart', e => starts.push(e.defaultPrevented)); });
+  r = await press(6000);
+  check('buzzes the whole time it is touched, then stops', r.held.filter(x => x === 1000).length >= 6 && r.held.lastIndexOf(0) < r.held.indexOf(1000) && r.after.at(-1) === 0, JSON.stringify(r));
+  check("Android's long press can't start", (await page.evaluate(() => starts)).every(Boolean) && (await page.evaluate(() => starts.length)) === 1);
+  const onto = await page.evaluate(() => [round.dots[0], [6, 5, 4, 3, 2, 1].find(n => !round.dots.includes(n))]);
+  await touch(page, 'touchStart', [await centre(page, onto[0])]); await sleep(300);
+  await touch(page, 'touchMove', [await centre(page, onto[1])]); await sleep(50); await take(page); await sleep(500);
+  check('no buzz is sent on an empty cup', (await take(page)).log.length === 0);
+  await touch(page, 'touchEnd', []);
+  check('no buzz lasts over a second, even if the phone ignores stop', await page.evaluate(() => longest) <= 1000);
+  await hold(page, 'bed'); await sleep(200); await page.tap('#more'); await page.tap('#setup-done'); await sleep(100);
+
   // ---------- Two touches: palm and finger ----------
   await page.tap('#practise'); await sleep(900);
-  const second = (await text(page, '#answer')).replace(/[“”]/g, '');
-  check('next session brings new letters', 'fghij'.includes(second), second);
+  const second = await text(page, '#answer');
+  const planned = await page.evaluate(() => planSession(CHAPTERS.henhouse, data.record).sort().join(''));
+  check('next session brings back the letter that needed help, then new ones', planned === helped + 'de' && planned.includes(second), planned + second);
   const palm = [...await centre(page, 6), 1];
-  await touch(page, 'touchStart', [palm]); await sleep(650);
+  await touch(page, 'touchStart', [palm]);
+  for (let i = 0; i < 12; i++) { await touch(page, 'touchMove', [[palm[0] + (i % 2) * 16, palm[1], 1]]); await sleep(50); } // a real palm wobbles
   await take(page);
   const raised = LET[second][0];
   let f = [...await centre(page, raised), 2];
   await touch(page, 'touchStart', [palm, f]); await sleep(150);
   r = await take(page);
-  check('a finger is felt while a palm rests', r.log.includes(5000), JSON.stringify(r.log));
+  check('a finger is felt while a palm rests', r.log.includes(1000), JSON.stringify(r.log));
   await touch(page, 'touchEnd', [palm]); await sleep(50);
-  r = await take(page); check('lifting the palm keeps the buzz', r.log.length === 0, JSON.stringify(r) + await page.evaluate(() => tracker.count)); check('only the finger is left', await page.evaluate(() => tracker.count) === 1);
+  r = await take(page); check('lifting the palm keeps the buzz', !r.log.includes(0), JSON.stringify(r) + await page.evaluate(() => tracker.count)); check('only the finger is left', await page.evaluate(() => tracker.count) === 1);
   await touch(page, 'touchEnd', []); await sleep(50);
   check('lifting the finger stops it', (await take(page)).log.at(-1) === 0);
 
@@ -168,11 +210,11 @@ const spy = () => {
     const fits = await page.evaluate(() => { const s = document.getElementById('strip').getBoundingClientRect(), c = document.getElementById('carton').getBoundingClientRect(); return { bottom: s.bottom, carton: c.height, h: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }; });
     const still = await page.evaluate(() => {
       const L = LETTERS, all = [...Object.values(STORY).filter(Array.isArray), ...Object.values(STORY.welcome), ...Object.values(STORY.reveal)];
-      for (const l in L) { all.push(STORY.tell(l, L[l]), STORY.hatch(L[l].length), STORY.found(L[l].length)); const g = growsFrom(l); if (g) all.push(STORY.link(l, g.base, g.cup), STORY.tellNew(g.cup)); }
+      for (const l in L) { all.push(STORY.yes(l), STORY.tell(l, L[l]), STORY.introduce(l, L[l]), STORY.hatch(L[l].length), STORY.found(L[l].length), STORY.heard(l)); const g = growsFrom(l); if (g) all.push(STORY.link(l, g.base, g.cup), STORY.tellNew(g.cup)); }
       const cap = document.getElementById('caption'), ans = document.getElementById('answer'), q = document.getElementById('question'), c = document.getElementById('carton');
       const heights = new Set(), cut = [];
       for (const hide of [false, true]) { document.getElementById('peek').hidden = !hide; document.getElementById('hint').hidden = hide;
-        for (const t of ['“m”', '“cup 3”', '•••']) { ans.textContent = t; if (q.scrollWidth > q.clientWidth) cut.push('question ' + t);
+        for (const t of ['m', 'cup 3', '•••']) { ans.textContent = t; if (q.scrollWidth > q.clientWidth) cut.push('question ' + t);
           for (const line of all) { cap.textContent = line[1]; heights.add(c.getBoundingClientRect().height); if (cap.scrollHeight > cap.clientHeight + 1) cut.push(line[1]); } } }
       return { heights: [...heights], cut: [...new Set(cut)] };
     });
@@ -183,13 +225,15 @@ const spy = () => {
 
   // ---------- Laptop: sound mode, keyboard, mouse, hidden answer ----------
   page = await open(false);
-  await page.click('#start'); await page.click('#wiggle-no');
+  await page.click('#start');
+  check('a laptop skips the wiggle check and the buzz settings', await visible(page) === 'setup' && !(await page.$eval('#setup [name=mode]', el => el.checkVisibility())));
   await page.click('[name=hide]');
-  await page.click('#setup-done'); await page.click('#practise'); await sleep(300);
+  await page.click('#setup-done'); await sleep(300);
+  check('and the TalkBack screen', await visible(page) === 'practice');
   check('laptop shows no sideways warning', await page.$eval('#sideways', el => getComputedStyle(el).display) === 'none');
   check('hidden answer', (await text(page, '#answer')) === '•••' && !(await page.$('#carton svg')));
   await page.hover('#peek'); await page.mouse.down();
-  const key = (await text(page, '#answer')).replace(/[“”]/g, '');
+  const key = await text(page, '#answer');
   await page.mouse.up();
   check('hold to peek', /^[a-e]$/.test(key) && (await text(page, '#answer')) === '•••', key);
   await take(page);
@@ -211,23 +255,111 @@ const spy = () => {
   check('a mouse click on Yes works', (await text(page, '#farm')) !== before);
   const mid2 = await text(page, '#farm');
   const n0 = +mid2.split(': ')[1];
-  await page.hover('#peek'); await page.mouse.down(); const k2 = (await text(page, '#answer')).replace(/[“”]/g, ''); await page.mouse.up();
+  await page.hover('#peek'); await page.mouse.down(); const k2 = await text(page, '#answer'); await page.mouse.up();
   await page.focus('[data-act=yes]'); await page.keyboard.press('Enter'); await sleep(1400);
   check('Enter on the focused Yes button counts once', +(await text(page, '#farm')).split(': ')[1] === n0 + LET[k2].length, `${mid2} + ${k2} -> ${await text(page, '#farm')}`);
+
+  await take(page); await page.click('[data-act=bed]'); await sleep(400);
+  check('a laptop never hears about TalkBack', await visible(page) === 'summary' && !(await take(page)).spoken.some(s => s.includes('TalkBack')) && !(await page.$eval('#talkback-on', el => el.checkVisibility())));
+  await page.evaluate(() => { data.set.mode = 'buzz'; save(); }); await page.reload();
+  check('a laptop cheeps even if Buzz was saved', await page.evaluate(() => set.mode) === 'sound');
+
+  // ---------- The Farmer's own letters ----------
+  page = await open(true);
+  await page.tap('#start'); await page.tap('#wiggle-yes');
+  await page.type('#letters', '42'); await page.tap('#setup-done');
+  check('text with no letter in it is refused', await visible(page) === 'setup');
+  await page.$eval('#letters', el => { el.value = ''; }); await page.type('#letters', 'Mina');
+  await page.screenshot({ path: OUT + '16-own-letters.png', fullPage: true });
+  await page.tap('#setup-done'); await sleep(100);
+  check('the sign shows what was typed', await visible(page) === 'ready' && (await text(page, '#place')).includes('Mina'));
+  await page.screenshot({ path: OUT + '17-own-letters-ready.png' });
+  await page.tap('#practise'); await sleep(600);
+  const own = []; r = await take(page);
+  check('no rule of the Henhouse is said for typed letters', !r.spoken.some(s => s.includes('top four')), JSON.stringify(r.spoken));
+  for (let i = 0; i < 8; i++) { own.push(await text(page, '#answer')); await hold(page, 'yes'); await sleep(1600); }
+  check('every letter of a name is named, then asked for, and nothing else', [own.slice(0, 4), own.slice(4)].every(l => l.sort().join('') === 'aimn') && await visible(page) === 'summary', own.join());
+  await page.reload();
+  check('typed letters are remembered', await page.$eval('#letters', el => el.value) === 'Mina');
 
   // ---------- Barn ----------
   page = await open(true);
   await page.tap('#start'); await page.tap('#wiggle-yes'); await page.tap('[value=barn]'); await page.tap('#setup-done'); await page.tap('#practise'); await sleep(700);
   r = await take(page);
   check("Barn's first visit doesn't spoil the rule", r.spoken.includes('Welcome to the Barn!') && !r.spoken.some(s => s.includes('always sits')), JSON.stringify(r.spoken));
+  await page.evaluate(() => { for (const n of [1, 2, 3, 4, 5, 6]) enterCup(n); enterCup(null); }); await sleep(500);
+  check('a letter the child never met is named before it is changed', (await take(page)).spoken.some(s => s.startsWith('This is the letter') && s.endsWith('Can you say it?')));
+
+  // ---------- Each place has its own look, and the cups stay put ----------
+  const looks = [], popups = [];
+  page.on('dialog', d => { popups.push(d.message()); d.dismiss(); });
+  for (const place of ['henhouse', 'barn', 'yard']) {
+    await hold(page, 'bed'); await sleep(200); await page.tap('#more');
+    await page.tap(`[value=${place}]`); await page.screenshot({ path: OUT + `12-${place}-setup.png`, fullPage: true });
+    await page.tap('#setup-done'); await page.screenshot({ path: OUT + `12-${place}-ready.png` });
+    const scene = await page.$eval('#place', el => el.innerHTML);
+    await page.tap('#practise'); await sleep(700); await page.screenshot({ path: OUT + `12-${place}.png` });
+    looks.push(await page.evaluate(scene => ({ scene, carton: getComputedStyle(document.getElementById('carton')).backgroundColor, cups: JSON.stringify([...document.querySelectorAll('#carton > div')].map(c => c.getBoundingClientRect())) }), scene));
+  }
+  const kinds = key => new Set(looks.map(l => l[key])).size;
+  check('lifting the finger after Finish never taps Reset progress', popups.length === 0, popups.join());
+  check('each place has its own scene and colours', kinds('scene') === 3 && kinds('carton') === 3);
+  check('the cups are the same size in every place', kinds('cups') === 1);
+
+  // ---------- Voice answers ----------
+  page = await open(true);
+  await page.tap('#start'); await page.tap('#wiggle-yes'); await page.tap('#setup-done'); await page.tap('#practise'); await sleep(700);
+  const reply = () => page.$eval('#reply', el => el.textContent), farm = async () => +(await text(page, '#farm')).split(': ')[1];
+  const speak = async (...words) => { await hold(page, 'voice'); await sleep(80); await take(page); if (words.length) await page.evaluate(w => hear(...w), words); await sleep(300); };
+  check('voice is off until someone asks for it', await reply() === 'Hold: Yes!' && !(await page.evaluate(() => set.voice)));
+  await hold(page, 'toggle', 200); await sleep(50);
+  check('a quick touch on the switch does nothing', await reply() === 'Hold: Yes!');
+  await hold(page, 'toggle'); await sleep(50);
+  check('the switch turns Yes into Speak and says where the voice goes', await reply() === 'Hold: Speak' && (await text(page, '#caption')).includes('Google') && await page.$eval('#voice', el => el.getAttribute('aria-checked')) === 'true');
+  check('switching alone never listens', await page.evaluate(() => ears.length) === 0);
+  await page.screenshot({ path: OUT + '13-voice.png' });
+  await hold(page, 'voice'); await sleep(80);
+  check('holding Speak listens, with the app quiet', (await text(page, '#caption')).startsWith('Listening') && !(await page.evaluate(() => speechSynthesis.speaking)));
+  await page.screenshot({ path: OUT + '14-listening.png' });
+  const say1 = await text(page, '#answer'), wrong = say1 === 'a' ? 'b' : 'a';
+  await take(page); await page.evaluate(w => hear(w), wrong); await sleep(300); r = await take(page);
+  check('another letter is repeated back, never called wrong', r.spoken.length === 1 && r.spoken[0].startsWith(`I heard the letter ${wrong.toUpperCase()}`) && await farm() === 0, JSON.stringify(r.spoken));
+  await speak('banana'); check('a stray word asks again', (await take(page)).spoken[0]?.startsWith("I didn't catch") && await farm() === 0);
+  await speak(); await page.evaluate(() => ears.at(-1).onend()); await sleep(100);
+  check('silence asks again', (await take(page)).spoken[0]?.startsWith("I didn't catch"));
+  await speak(); await hold(page, 'tell'); await sleep(100); await page.evaluate(w => hear(w), say1); await sleep(100);
+  check('another button stops the listening', await page.evaluate(() => ears.at(-1).aborted) && await farm() === 0);
+  await speak(`It's the letter ${say1.toUpperCase()}.`); await sleep(700); r = await take(page);
+  check('the right letter hatches the chicks', r.spoken.some(s => s.startsWith('Yes!')) && await farm() === LET[say1].length, JSON.stringify(r.spoken));
+  await sleep(900);
+  await page.evaluate(() => { play({ dots: LETTERS.k, answer: 'cup 3', ask: STORY.askNew, tell: STORY.tellNew(3), reveal: [STORY.reveal[3]] }); }); await sleep(100);
+  const had = await farm();
+  await speak('cup three'); await sleep(500);
+  check('a cup number works in a challenge', await farm() === had + 2, await farm());
+  await sleep(1500);
+  for (const [w, h] of [[320, 568], [360, 640], [412, 892]]) {
+    await page.setViewport({ width: w, height: h, hasTouch: true, isMobile: true });
+    const cut = await page.evaluate(() => [...document.querySelectorAll('#strip .row > :not([hidden])')].filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth || el.getBoundingClientRect().height > 60).map(el => el.textContent));
+    check(`Speak fits ${w}x${h}`, cut.length === 0 && await reply() === 'Hold: Speak', cut.join());
+    if (w === 320) await page.screenshot({ path: OUT + '15-voice-small.png' });
+  }
+  await page.evaluate(() => { practise(); }); await sleep(500);
+  await hold(page, 'voice'); await sleep(80); await hold(page, 'bed'); await sleep(100);
+  check('bedtime stops the listening', await page.evaluate(() => ears.at(-1).aborted && !ear) && await visible(page) === 'summary');
+  await page.tap('#more'); check('Settings shows voice is on', await page.$eval('[name=voice]', el => el.checked));
+  await page.tap('#setup-done'); await page.tap('#practise'); await sleep(600);
+  await speak(); await page.evaluate(() => { ears.at(-1).onerror({ error: 'not-allowed' }); ears.at(-1).onend(); }); await sleep(200); r = await take(page);
+  check("if the phone can't listen, Yes comes back", await reply() === 'Hold: Yes!' && r.spoken.length === 1 && r.spoken[0].startsWith("I can't listen"), JSON.stringify(r.spoken));
+  await page.evaluateOnNewDocument(() => { window.webkitSpeechRecognition = undefined; }); await page.reload();
+  check('no voice controls without speech recognition', await page.$$eval('.voice-only', els => els.length === 3 && els.every(el => el.hidden)));
 
   // ---------- Lab ----------
   page = await open(true, '?lab');
   await page.tap('#start'); await sleep(400);
-  check('lab opens on g', (await text(page, '#answer')) === '“g”');
+  check('lab opens on g', (await text(page, '#answer')) === 'g');
   await page.select('[name=pattern]', 'pulse'); await take(page);
   await touch(page, 'touchStart', [await centre(page, 1)]); await sleep(50); await touch(page, 'touchEnd', []);
-  check('lab switches pattern', (await take(page)).log.includes('pattern'));
+  check('lab switches pattern', (await take(page)).log.includes(120));
   await hold(page, 'yes'); await sleep(1400);
   await page.screenshot({ path: OUT + '11-lab.png' });
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem('braille-coop')));

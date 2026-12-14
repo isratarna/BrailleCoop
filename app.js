@@ -9,8 +9,8 @@ const fresh = () => ({
   farm: 0,
   record: {},
   set: {
-    ready: false, mode: 'buzz', chapter: 'henhouse', hide: false, quiet: false, mute: false,
-    pattern: 'continuous', gap: '100', full: true,
+    ready: false, mode: 'buzz', chapter: 'henhouse', letters: '', hide: false, quiet: false, mute: false, voice: false,
+    pattern: 'entry', gap: '100',
   },
 });
 
@@ -33,7 +33,7 @@ function load() {
   }
   for (const key in start.set) {
     const value = saved?.set?.[key];
-    if (CHOICES[key] ? CHOICES[key].includes(value) : typeof value === 'boolean') start.set[key] = value;
+    if (CHOICES[key] ? CHOICES[key].includes(value) : typeof value === typeof start.set[key]) start.set[key] = value;
   }
   return start;
 }
@@ -45,6 +45,16 @@ function save() {
 const data = load();
 const set = data.set;
 
+// A laptop can't buzz and has no TalkBack, so it always cheeps and skips the screens about both.
+// Both checks must match: a phone taken for a laptop would lose its buzz. Same query as in style.css.
+const LAPTOP = matchMedia('(hover: hover) and (pointer: fine)').matches;
+if (LAPTOP) set.mode = 'sound';
+
+// ---------- Pictures ----------
+
+document.body.insertAdjacentHTML('afterbegin', Art.CLIPS);
+for (const el of document.querySelectorAll('[data-art]')) el.insertAdjacentHTML('beforeend', Art.picture(el.dataset.art));
+
 // ---------- Speech ----------
 
 const synth = window.speechSynthesis;
@@ -54,6 +64,7 @@ let endLine = null;
 let utterance;       // kept here because Chrome drops the events of garbage-collected utterances
 
 function hush() {
+  stopListening();
   talk++;
   const cut = synth && (synth.speaking || synth.pending);
   if (cut) synth.cancel();
@@ -78,6 +89,9 @@ async function say(...lines) {
   }
 }
 
+// Windows starts with a man's voice, which is wrong for Mother Hen. Where no name matches, she keeps the phone's own voice.
+const henVoice = () => synth.getVoices().find(v => v.localService && v.lang.startsWith('en') && /zira|jenny|aria|samantha|karen|female/i.test(v.name));
+
 function sayLine([voice, words]) {
   $('caption').textContent = words;
   return new Promise(resolve => {
@@ -93,10 +107,61 @@ function sayLine([voice, words]) {
 
     finishIn(3000 + 150 * words.length); // Chrome sometimes never fires onend
     utterance = Object.assign(new SpeechSynthesisUtterance(words), VOICES[voice], { lang: 'en-US', volume: set.quiet ? 0.6 : 1 });
+    if (voice === 'hen') utterance.voice = henVoice() ?? null;
     utterance.onend = finish;
     utterance.onerror = () => { if (endLine === finish) finishIn(readTime); }; // no voice: leave time to read
     synth.speak(utterance);
   });
+}
+
+// ---------- Voice answers ----------
+
+// shortcut: Chrome sends the audio to Google. Set processLocally once Chrome on Android supports it.
+const Ear = window.SpeechRecognition ?? window.webkitSpeechRecognition; // missing in Firefox
+let ear = null; // set while the phone is listening
+
+function stopListening() {
+  if (!ear) return;
+  const old = ear;
+  ear = null; // first, so the events it still sends are ignored
+  old.abort();
+  $('reply').classList.remove('listening');
+  $('caption').textContent = '';
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+}
+
+function listen() {
+  hush(); // or the phone hears itself
+  round.hushable = false;
+  if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; // iPhone: 'playback' blocks the microphone
+  const mine = ear = Object.assign(new Ear(), { lang: 'en-US', maxAlternatives: 5 });
+  $('caption').textContent = 'Getting ready to listen…';
+  mine.onstart = () => {
+    if (ear !== mine) return;
+    tone(880, 880, 0, 0.12, 0.25); // the child can't see that it's their turn
+    $('reply').classList.add('listening');
+    $('caption').textContent = 'Listening… say it now!';
+  };
+  mine.onresult = e => {
+    if (ear !== mine) return;
+    const heard = heardIn([...e.results[0]].map(guess => guess.transcript));
+    if (heard !== round.answer.at(-1)) return say(heard ? STORY.heard(heard) : STORY.unheard); // the answer is 'k' or 'cup 3'
+    hush();
+    round.answered();
+  };
+  mine.onerror = e => {
+    if (ear !== mine || e.error === 'no-speech' || e.error === 'aborted') return; // onend follows
+    setVoice(false); // no permission, no internet or no microphone
+    say(STORY.noEar);
+  };
+  mine.onend = () => { if (ear === mine) say(STORY.unheard); };
+  mine.start();
+}
+
+function setVoice(on) {
+  set.voice = on;
+  save();
+  showSettings();
 }
 
 // ---------- Sounds ----------
@@ -148,10 +213,13 @@ const CALLS = {
 
 // ---------- The cue for a chick: a buzz or a cheep ----------
 
+// A Samsung A34 kept buzzing after vibrate(0), so a buzz is stopped by playing a 1 ms one over it.
+// In case a phone ignores that too, no buzz lasts over a second. Renewing more often feels choppy.
+const STOP = 1;
 const BUZZ = {
-  continuous: { play: 5000, every: 4000 }, // one long buzz runs out, so renew it
-  entry: { play: 200 },
-  pulse: { play: Array(20).fill([120, 80]).flat(), every: 4000 },
+  continuous: { play: 1000, every: 900 },
+  entry: { play: 300 },
+  pulse: { play: 120, every: 250 },
 };
 let cueTimer;
 
@@ -167,7 +235,7 @@ function startCue() {
 }
 function stopCue() {
   clearTimeout(cueTimer); // also clears the interval
-  if (set.mode === 'buzz') navigator.vibrate?.(0);
+  if (set.mode === 'buzz') navigator.vibrate?.(STOP);
 }
 
 // ---------- The egg carton ----------
@@ -214,7 +282,6 @@ function letGo() {
   enterCup(null);
 }
 
-let events = 0;
 function onTouch(e) {
   if (sideways) return;
   // Hit-test by position: the browser keeps sending a touch to the element where it started.
@@ -222,7 +289,6 @@ function onTouch(e) {
   if (tracker.move(e.pointerId, e.clientX, e.clientY, e.timeStamp)) {
     enterCup(cupAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height));
   }
-  if (LAB) $('log').textContent = `${e.type} · cup ${cup ?? 'none'} · touches ${tracker.count} · events ${++events}`;
 }
 function onLift(e) {
   if (e.type === 'pointerup' && e.pointerType === 'mouse') return; // a mouse still hovers after a click
@@ -232,12 +298,26 @@ carton.addEventListener('pointerdown', onTouch);
 carton.addEventListener('pointermove', onTouch);
 for (const type of ['pointerup', 'pointercancel', 'pointerleave']) carton.addEventListener(type, onLift);
 $('practice').addEventListener('contextmenu', e => e.preventDefault()); // long presses are part of play
+// Android's own long press can cancel a touch or cut off the buzz, so it must never start.
+for (const el of [carton, ...document.querySelectorAll('.hold')]) {
+  el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+}
+
+if (LAB) { // shows what the phone really sends, such as a cancel in the middle of a hold
+  let events = 0, downAt = 0, trail = [];
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu']) {
+    $('practice').addEventListener(type, e => {
+      if (type === 'pointerdown' && tracker.count < 2) { downAt = e.timeStamp; trail = []; }
+      if (type !== 'pointermove') trail.push(`${type.replace('pointer', '')} ${Math.round(e.timeStamp - downAt)} (${Math.round(e.width)}px)`);
+      $('log').textContent = `cup ${cup ?? 'none'} · touches ${tracker.count} · events ${++events} · ${trail.join(', ')}`;
+    });
+  }
+}
 
 function draw() {
-  const bird = n => $(n === 3 ? 'hen' : n === 6 ? 'rooster' : 'chick').content.cloneNode(true);
   cups.forEach((el, i) => {
     const full = !set.hide && round.dots.includes(i + 1);
-    el.firstChild.replaceChildren(...(full ? [bird(i + 1)] : []));
+    el.firstChild.innerHTML = full ? Art.cup(i + 1, set.chapter) : '';
     el.classList.toggle('empty', !full);
   });
   carton.classList.remove('hatched');
@@ -245,14 +325,14 @@ function draw() {
   showFarm();
 }
 
-const showFarm = () => { $('farm').textContent = `Farm: ${data.farm}`; };
+const showFarm = () => { $('farm').textContent = `Hatched: ${data.farm}`; };
 
 // ---------- The Farmer's strip ----------
 
 function peek(on) {
   $('peek').hidden = !set.hide;
   $('hint').hidden = set.hide;
-  $('answer').textContent = round ? (set.hide && !on ? '•••' : `“${round.answer}”`) : '';
+  $('answer').textContent = round ? (set.hide && !on ? '•••' : round.answer) : '';
 }
 $('peek').addEventListener('pointerdown', () => peek(true));
 $('peek').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') peek(true); });
@@ -263,8 +343,17 @@ for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur
 function act(what) {
   if (sideways) return;
   if (what === 'bed') return bedtime();
+  if (what === 'toggle') {
+    hush();
+    setVoice(!set.voice);
+    $('caption').textContent = set.voice
+      ? "Voice is on. Your browser may send your child's voice to Google or Apple."
+      : 'Voice is off. Hold Yes when your child says it.';
+    return;
+  }
   if (!round) return;
   if (what === 'yes') return round.answered();
+  if (what === 'voice') return Ear && listen();
   round.helped = true;
   round.hushable = false;
   if (round.letter) { meet(round.letter).streak = 0; save(); }
@@ -274,6 +363,10 @@ function act(what) {
 }
 
 const HOLD = 500; // must match the fill time in style.css
+// Finish changes the screen under the finger, so lifting it would tap what is there now: Reset progress.
+let held = false;
+addEventListener('pointerdown', () => { held = false; }, true);
+addEventListener('click', e => { if (held && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
 for (const button of document.querySelectorAll('.hold')) {
   let timer, pointer;
   const release = () => { clearTimeout(timer); button.classList.remove('holding'); };
@@ -282,11 +375,14 @@ for (const button of document.querySelectorAll('.hold')) {
     pointer = e.pointerType;
     if (pointer === 'mouse') return;
     button.classList.add('holding');
-    timer = setTimeout(() => { release(); act(button.dataset.act); }, HOLD);
+    timer = setTimeout(() => { release(); held = true; act(button.dataset.act); }, HOLD);
   });
   button.addEventListener('pointermove', e => { // a hand brushing across the strip isn't a hold
     const box = button.getBoundingClientRect();
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) release();
+  });
+  button.addEventListener('pointerup', () => { // let go too early; shown, not spoken, as it may be the child's hand
+    if (button.classList.contains('holding')) $('caption').textContent = 'Keep holding the button until it fills up.';
   });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(type, release);
   // The hold protects against a child's hand. A mouse, a key press or a screen reader acts at once.
@@ -297,7 +393,7 @@ $('strip').addEventListener('pointerdown', hush); // a tap skips the talking
 $('strip').addEventListener('mousedown', e => { if (e.target.matches('button')) e.preventDefault(); });
 
 // Laptop fallback: 1–6 touch a cup while the key is down.
-const KEYS = { y: 'yes', enter: 'yes', a: 'again', t: 'tell' };
+const KEYS = { y: 'yes', enter: 'yes', a: 'again', t: 'tell', v: 'voice' };
 addEventListener('keydown', e => {
   if ($('practice').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select')) return;
   if (/^[1-6]$/.test(e.key)) return enterCup(+e.key);
@@ -319,7 +415,7 @@ function meet(letter) {
 
 let session = 0; // goes up when a session starts or ends, so an old one knows to stop
 
-// Plays one carton until the Farmer says Yes. Returns false if the session ended meanwhile.
+// Plays one carton until the Farmer says Yes or the phone hears the answer. Returns false if the session ended meanwhile.
 async function play(next, ...intro) {
   const mine = session;
   // Exploring cuts off the start reminder, but never a chapter intro or "Something changed!"
@@ -328,7 +424,7 @@ async function play(next, ...intro) {
   draw();
   say(...intro, STORY.start);
   await new Promise(resolve => { round.answered = resolve; });
-  const { letter, helped, reveal = [] } = round;
+  const { letter, helped, reveal = [STORY.yes(letter)] } = round;
   const n = round.dots.length;
   round = null;
   enterCup(null);
@@ -354,10 +450,21 @@ const feelLetter = letter => ({
   letter, dots: LETTERS[letter], answer: letter, ask: STORY.ask, tell: STORY.tell(letter, LETTERS[letter]),
 });
 
-// A letter the child knows gains one cup, and the child finds which.
+// A new letter: the child feels it, then hears its name and repeats it. Repeating isn't knowing, so
+// this Yes stays out of the record.
+async function introduce(letter, ...intro) {
+  const done = await play({
+    ...feelLetter(letter), letter: null, ask: STORY.introduce(letter, LETTERS[letter]), reveal: [STORY.yes(letter)],
+  }, ...intro);
+  if (done) meet(letter);
+  return done;
+}
+
+// A letter the child has met gains one cup, and the child finds which.
 async function playChallenge(letter, ...intro) {
   const { base, cup: added } = growsFrom(letter);
-  if (!await play(feelLetter(base), ...intro, STORY.challenge)) return false;
+  const first = data.record[base] ? play(feelLetter(base), ...intro, STORY.challenge) : introduce(base, ...intro);
+  if (!await first) return false;
   const done = await play({
     dots: LETTERS[letter], answer: `cup ${added}`, ask: STORY.askNew, tell: STORY.tellNew(added),
     reveal: [STORY.reveal[added], STORY.link(letter, base, added)],
@@ -369,11 +476,11 @@ async function playChallenge(letter, ...intro) {
 async function practise() {
   const mine = ++session;
   show('practice');
-  if (set.full && matchMedia('(pointer: coarse)').matches) {
-    // Fullscreen keeps Android's edge swipes away from cup 1 and allows the portrait lock.
+  if (matchMedia('(pointer: coarse)').matches) {
+    // Fullscreen keeps Android's edge swipes and notification bar away from cup 1 and allows the portrait lock.
     document.documentElement.requestFullscreen?.()
       .then(() => screen.orientation.lock('portrait')).catch(() => {});
-  } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
   stayAwake();
   if (LAB) {
     while (session === mine) await play(feelLetter($('lab-letter').value));
@@ -381,19 +488,34 @@ async function practise() {
   }
 
   const { chapter } = set;
-  const isNew = letter => growsFrom(letter) && !data.record[letter];
-  const plan = planSession(CHAPTERS[chapter], data.record, isNew);
+  const own = lettersIn(set.letters); // typed by the Farmer; they replace the place's letters
+  // Typed letters get the two extra rounds that the Henhouse spends on k, so a four-letter name fits.
+  const plan = own.length ? planSession(own, data.record, 7) : planSession(CHAPTERS[chapter], data.record);
+  // New Barn and Yard letters are taught as a change to another letter. Typed ones only if the child
+  // knows that other letter, so a name isn't taught through letters that aren't in it.
+  const isChange = letter => {
+    const grows = growsFrom(letter);
+    return grows && !data.record[letter] && (!own.length || data.record[grows.base]?.yes > 0);
+  };
   const firstLesson = Object.keys(data.record).length === 0;
-  // With new letters today, the child should find the rule before hearing it.
-  let intro = [plan.some(isNew) ? STORY.welcome[chapter] : STORY[chapter]];
+  // With new letters today, the child should find the rule before hearing it. No rule fits typed letters.
+  let intro = own.length ? [] : [plan.some(isChange) ? STORY.welcome[chapter] : STORY[chapter]];
   if (firstLesson) intro.push(STORY.firstLesson);
 
+  const introduced = []; // asked for by name once the others are done
   for (const letter of plan) {
-    const next = isNew(letter) ? playChallenge(letter, ...intro) : play(feelLetter(letter), ...intro);
+    let next;
+    if (isChange(letter)) next = playChallenge(letter, ...intro);
+    else if (data.record[letter]) next = play(feelLetter(letter), ...intro);
+    else {
+      next = introduce(letter, ...intro);
+      introduced.push(letter);
+    }
     if (!await next) return;
     intro = [];
   }
-  if (chapter === 'henhouse' && data.record.a?.yes && !await playChallenge('k')) return;
+  for (const letter of planSession(introduced, data.record)) if (!await play(feelLetter(letter))) return;
+  if (!own.length && chapter === 'henhouse' && data.record.a?.yes && !await playChallenge('k')) return;
   bedtime();
 }
 
@@ -416,7 +538,7 @@ function bedtime() {
   awake?.release();
   showRecord();
   lullaby();
-  say(STORY.bedtime, STORY.resume);
+  say(STORY.bedtime, ...(LAPTOP ? [] : [STORY.resume]));
 }
 
 function showRecord() {
@@ -436,13 +558,17 @@ function show(id) {
   const leavingPractice = document.body.dataset.screen === 'practice';
   if (id !== history.state?.id) history[leavingPractice ? 'replaceState' : 'pushState']({ id }, '');
   for (const section of document.querySelectorAll('section')) section.hidden = section.id !== id;
+  showSettings();
+  document.body.dataset.chapter = set.chapter; // its colours
+  $('place').innerHTML = Art.picture(set.chapter);
+  if (lettersIn(set.letters).length) $('place').querySelector('.sign + text').textContent = set.letters;
   document.body.dataset.screen = id;
   $(id).querySelector('h1').focus();
   scrollTo(0, 0);
 }
 
 // Android's Back goes to the previous screen. During practice it does nothing, because a child's
-// finger sliding in from the edge triggers it too; the Farmer leaves with Bedtime.
+// finger sliding in from the edge triggers it too; the Farmer leaves with Finish.
 history.replaceState({ id: 'welcome' }, '');
 addEventListener('popstate', e => {
   if (document.body.dataset.screen === 'practice') return history.pushState({ id: 'practice' }, '');
@@ -456,12 +582,19 @@ function showWelcome() {
   const played = Object.keys(data.record).length > 0;
   $('farm-line').hidden = !played;
   $('farm-line').textContent = STORY.back(data.farm)[1];
-  $('change').hidden = !set.ready;
+  $('settings').hidden = !set.ready;
   $('see-record').hidden = !played;
 }
 
-function showWiggle(...greeting) { show('wiggle'); say(...greeting, STORY.place, STORY.wiggle); }
-function showReady(...greeting) { show('ready'); say(...greeting, STORY.pause); }
+function showWiggle(...greeting) {
+  show(LAPTOP ? 'setup' : 'wiggle');
+  say(...greeting, ...(LAPTOP ? [] : [STORY.place, STORY.wiggle]));
+}
+function showReady(...greeting) {
+  if (LAPTOP) return practise();
+  show('ready');
+  say(...greeting, STORY.pause);
+}
 
 $('start').onclick = () => {
   unlockAudio();
@@ -470,7 +603,7 @@ $('start').onclick = () => {
   if (set.ready) showReady(greeting);
   else showWiggle(greeting);
 };
-$('change').onclick = () => { unlockAudio(); showWiggle(); };
+$('settings').onclick = () => { unlockAudio(); show('setup'); };
 $('see-record').onclick = () => { unlockAudio(); showRecord(); };
 
 $('wiggle-now').onclick = () => {
@@ -482,7 +615,12 @@ $('wiggle-now').onclick = () => {
 };
 $('wiggle-yes').onclick = () => { set.mode = 'buzz'; save(); hush(); show('setup'); };
 $('wiggle-no').onclick = () => { set.mode = 'sound'; save(); hush(); cheep(true); show('setup'); };
-$('setup-done').onclick = () => { set.ready = true; save(); showReady(); };
+$('setup-done').onclick = () => {
+  if (!$('letters').reportValidity()) return; // something was typed, but no letter
+  set.ready = true;
+  save();
+  showReady();
+};
 $('practise').onclick = practise;
 $('more').onclick = () => { unlockAudio(); hush(); show('setup'); };
 $('reset').onclick = () => {
@@ -493,12 +631,22 @@ $('reset').onclick = () => {
   showRecord();
 };
 
-// Every input named after a setting loads it and saves it.
-for (const el of document.querySelectorAll('[name]')) {
-  if (!(el.name in set)) continue;
-  if (el.type === 'checkbox') el.checked = set[el.name];
-  else if (el.type === 'radio') el.checked = set[el.name] === el.value;
-  else el.value = set[el.name];
+// Every input named after a setting shows it and saves it.
+const inputs = [...document.querySelectorAll('[name]')].filter(el => el.name in set);
+function showSettings() {
+  for (const el of inputs) {
+    if (el.type === 'checkbox') el.checked = set[el.name];
+    else if (el.type === 'radio') el.checked = set[el.name] === el.value;
+    else el.value = set[el.name];
+  }
+  const voice = Boolean(Ear && set.voice);
+  $('voice').setAttribute('aria-checked', voice);
+  $('reply').dataset.act = voice ? 'voice' : 'yes';
+  $('reply-name').textContent = voice ? 'Speak' : 'Yes!';
+}
+for (const el of document.querySelectorAll('.voice-only')) el.hidden = !Ear;
+showSettings();
+for (const el of inputs) {
   el.addEventListener('change', () => {
     stopCue();
     set[el.name] = el.type === 'checkbox' ? el.checked : el.value;
@@ -539,7 +687,6 @@ if (LAB) {
   $('lab').hidden = false;
   $('lab-letter').append(...Object.keys(LETTERS).map(letter => new Option(letter, letter, false, letter === 'g')));
   $('lab-letter').onchange = practise;
-  document.querySelector('[name=full]').addEventListener('change', practise);
 }
 showWelcome();
 navigator.serviceWorker?.register('sw.js')

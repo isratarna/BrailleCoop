@@ -2,9 +2,10 @@
 // Offline: every file is cached on the first visit and served from the cache after that.
 // Change VERSION whenever a file changes, or phones keep the old one.
 const PREFIX = 'braille-coop-'; // other github.io sites share this cache storage
-const VERSION = PREFIX + '1';
+const VERSION = PREFIX + '11';
 const FILES = [
-  './', './index.html', './style.css', './letters.js', './logic.js', './story.js', './app.js',
+  './', './index.html', './style.css', './letters.js', './logic.js', './story.js', './art.js', './app.js',
+  './fonts/gabarito.woff2', './fonts/atkinson.woff2',
   './manifest.webmanifest', './icon.svg',
 ];
 

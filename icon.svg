@@ -1,5 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#3b2a1a"/>
-  <g fill="#ffcf3f"><circle cx="190" cy="140" r="52"/><circle cx="190" cy="256" r="52"/></g>
-  <g fill="none" stroke="#fff6df" stroke-width="12"><circle cx="322" cy="140" r="46"/><circle cx="322" cy="256" r="46"/><circle cx="190" cy="372" r="46"/><circle cx="322" cy="372" r="46"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 390">
+  <rect width="390" height="390" fill="#62c3ca"/>
+  <g transform="translate(195 195) scale(.84) translate(-192 -196)">
+    <g fill="#e5574a"><circle cx="134" cy="72" r="22"/><circle cx="168" cy="56" r="27"/><circle cx="202" cy="72" r="21"/></g>
+    <path d="M244 118L302 136 246 160Z" fill="#f7923a" stroke="#f7923a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M140 322v32M120 358l20-9 20 9M208 322v32M188 358l20-9 20 9" fill="none" stroke="#f7923a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M116 78H188C230 78 256 102 256 138 256 164 244 182 226 192 256 202 274 226 274 256 274 300 242 326 194 326H116Q94 326 94 304V100Q94 78 116 78Z" fill="#fff"/>
+    <path d="M134 224H216C220 262 200 286 172 286 146 286 132 262 134 224Z" fill="#ffd23f"/>
+    <ellipse cx="204" cy="126" rx="12" ry="14" fill="#3d2417"/><circle cx="208" cy="121" r="4.5" fill="#fff"/><ellipse cx="186" cy="158" rx="19" ry="12" fill="#ff9c8c"/>
+  </g>
 </svg>

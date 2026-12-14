@@ -4,6 +4,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const { default: lighthouse } = await import('lighthouse');
   const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const p = await b.newPage(); await p.setViewport({ width: 412, height: 892, isMobile: true, hasTouch: true });
+  // Headless Chrome mutes its own sound, but the voice comes from Windows.
+  await p.evaluateOnNewDocument(() => { const speak = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { u.volume = 0; speak.call(this, u); }; });
   await p.goto('http://localhost:8137/');
   const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const snap = async name => { const { snapshot } = await import('lighthouse'); const r = await snapshot(p, { config: undefined, flags: { onlyCategories: ['accessibility'], screenEmulation: { disabled: true }, logLevel: 'error' } }); if (r.lhr.categories.accessibility.score < 0.95) process.exitCode = 1; console.log('lighthouse', name, Math.round(r.lhr.categories.accessibility.score * 100), Object.values(r.lhr.audits).filter(a => a.score === 0).map(a => a.id).join()); };

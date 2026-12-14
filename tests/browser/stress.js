@@ -6,13 +6,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0; const check = (n, ok, x = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : x); };
 const spy = () => {
   window.spoken = []; window.buzzing = false; window.locks = 0;
-  Navigator.prototype.vibrate = p => { buzzing = p !== 0; return true; };
+  Navigator.prototype.vibrate = p => { buzzing = p > 1; /* 1 ms is how the app stops a buzz */ return true; };
   if (window.WakeLock) WakeLock.prototype.request = async () => { locks++; return { release() { locks--; } }; };
   const st = window.setTimeout, si = window.setInterval;
   window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / (window.FAST || 1), ...a);
   let q = [], busy = false, t;
   const next = () => { const u = q.shift(); if (!u) { busy = false; return; } busy = true; spoken.push(u.text); t = st(() => { busy = false; u.onend?.({}); next(); }, 100 / (window.FAST || 1)); };
-  Object.defineProperty(window, 'speechSynthesis', { get: () => ({ get speaking() { return busy; }, get pending() { return q.length > 0; }, speak(u) { q.push(u); if (!busy) next(); }, cancel() { clearTimeout(t); q = []; busy = false; } }) });
+  Object.defineProperty(window, 'speechSynthesis', { get: () => ({ getVoices: () => [], get speaking() { return busy; }, get pending() { return q.length > 0; }, speak(u) { q.push(u); if (!busy) next(); }, cancel() { clearTimeout(t); q = []; busy = false; } }) });
 };
 (async () => {
   const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -47,7 +47,7 @@ const spy = () => {
   await page.tap('#practise'); await sleep(100); check('and practice can start again', await screen(page) === 'practice' && await page.evaluate(() => !!round));
 
   // Broken saved data must not brick the app.
-  for (const bad of ['{{{', 'null', '[]', '"x"', '{"farm":3,"record":null,"set":null}', '{"farm":"x","record":[],"set":{"pattern":"zzz","chapter":"nope"}}', '{"farm":9,"record":{"b":5,"a":{"yes":2,"streak":1}},"set":{"hide":"yes"}}']) {
+  for (const bad of ['{{{', 'null', '[]', '"x"', '{"farm":3,"record":null,"set":null}', '{"farm":"x","record":[],"set":{"pattern":"zzz","chapter":"nope","letters":5}}', '{"farm":9,"record":{"b":5,"a":{"yes":2,"streak":1}},"set":{"hide":"yes"}}']) {
     const p = await open(); await p.evaluate(b => localStorage.setItem('braille-coop', b), bad); await p.reload();
     const before = errors.length; await p.tap('#start'); await sleep(50); await p.evaluate(() => { document.getElementById('practise').click(); }); await sleep(150);
     await p.evaluate(() => { enterCup(1); enterCup(null); }); check(`survives saved data ${bad.slice(0, 30)}`, errors.length === before && await p.evaluate(() => !!round), errors.slice(before).join()); errors.length = before; await p.close();
@@ -101,7 +101,7 @@ const spy = () => {
     if (!down.size && (s.buzzing || s.cup)) bad.push(`${i} ${what}: still in a cup with no fingers down ${JSON.stringify(s)}`);
     if (s.farm < farm || s.farm !== s.saved) bad.push(`${i} ${what}: farm ${farm} -> ${s.farm}, saved ${s.saved}`);
     farm = s.farm;
-    if (s.id !== 'practice') { if (down.size) { await send('touchCancel', []); down.clear(); } await page.evaluate(() => { set.chapter = ['henhouse', 'barn', 'yard'][Math.floor(Math.random() * 3)]; practise(); }); }
+    if (s.id !== 'practice') { if (down.size) { await send('touchCancel', []); down.clear(); } await page.evaluate(() => { set.chapter = ['henhouse', 'barn', 'yard'][Math.floor(Math.random() * 3)]; set.letters = ['', '', 'Mina', 'wow', 'Zoë'][Math.floor(Math.random() * 5)]; practise(); }); }
   }
   check(`random play, seed ${SEED}, ${STEPS} steps, ${farm} chicks ${JSON.stringify(count)}`, !bad.length, bad.slice(0, 5).join('\n'));
   check('no page errors', !errors.length, [...new Set(errors)].join('\n'));

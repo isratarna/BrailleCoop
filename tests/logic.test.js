@@ -2,8 +2,8 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { CHAPTERS, growsFrom } = require('../letters.js');
-const { levelOf, planSession, cupAt, createTracker } = require('../logic.js');
+const { CHAPTERS } = require('../letters.js');
+const { levelOf, lettersIn, planSession, cupAt, createTracker, heardIn } = require('../logic.js');
 
 // Levels
 assert.equal(levelOf(undefined), null);
@@ -12,14 +12,20 @@ assert.equal(levelOf({ yes: 5, streak: 2 }), 'Practicing');
 assert.equal(levelOf({ yes: 3, streak: 3 }), 'Familiar');
 
 // Session plans
-const plan = (chapter, record) =>
-  planSession(CHAPTERS[chapter], record, l => growsFrom(l) && !record[l]).sort().join('');
-assert.equal(plan('henhouse', {}), 'abcde');
+const plan = (chapter, record) => planSession(CHAPTERS[chapter], record).sort().join('');
+assert.equal(plan('henhouse', {}), 'abc', 'three new letters are six rounds');
 const practised = Object.fromEntries([...'abcde'].map(l => [l, { yes: 1, streak: 1 }]));
-assert.equal(plan('henhouse', practised), 'fghij', 'unseen letters come before practised ones');
-assert.equal(plan('barn', {}), 'klm', 'three new letters are six rounds');
+assert.equal(plan('henhouse', practised), 'fgh', 'unseen letters come before practised ones');
+assert.equal(plan('henhouse', { ...practised, b: { yes: 1, streak: 0 } }), 'bfg', 'a letter that needed help comes back next time');
+assert.equal(plan('barn', {}), 'klm');
 const met = Object.fromEntries([...'klm'].map(l => [l, { yes: 0, streak: 0 }]));
 assert.equal(plan('barn', met), 'klmn', 'letters already met come back before new ones');
+assert.equal(planSession([...'mina'], {}, 7).sort().join(''), 'aimn', 'a four-letter name fits in one session');
+
+// Letters typed by the Farmer
+for (const [typed, letters] of [['Mina', 'mina'], ['Anna', 'an'], ['c, d e', 'cde'], ['Zoë', 'zoe'], ['42', ''], ['মিনা', ''], ['', '']]) {
+  assert.equal(lettersIn(typed).join(''), letters, typed);
+}
 
 // Cups
 const centre = { 1: [25, 50], 2: [25, 150], 3: [25, 250], 4: [75, 50], 5: [75, 150], 6: [75, 250] };
@@ -31,13 +37,52 @@ assert.equal(cupAt(-1, 10, 100, 300), null);
 const t = createTracker();
 assert(t.move('palm', 100, 400, 0), 'the first touch is followed');
 assert(!t.move('finger', 20, 20, 100), 'a second touch waits while the first is fresh');
-assert(t.move('finger', 40, 20, 600), 'a moving finger takes over from a resting palm');
+assert(t.move('finger', 50, 20, 600), 'a moving finger takes over from a resting palm');
 assert(!t.move('palm', 102, 401, 1200), 'palm jitter is ignored');
-t.move('finger', 60, 20, 1300);
+t.move('finger', 70, 20, 1300);
 assert(!t.move('palm', 130, 400, 1400), 'a palm sliding along with the finger is ignored');
 assert(!t.up('palm'));
 assert(t.up('finger'), 'lifting the followed finger stops the cue');
 assert(t.move('finger', 20, 20, 2000));
+
+// A real palm wobbles all the time (seen on a Samsung A34).
+const wobble = (tracker, from, to) => {
+  for (let time = from, i = 0; time < to; time += 50, i++) tracker.move('palm', 100 + (i % 2) * 16, 400 + (i % 3) * 6, time);
+};
+const w = createTracker();
+wobble(w, 0, 1000);
+assert(w.move('finger', 20, 20, 1000), 'a finger that lands takes over from a wobbling palm');
+wobble(w, 1050, 4000);
+assert(w.move('finger', 21, 20, 4000), 'and keeps it while resting on a chick');
+assert(w.up('finger'));
+wobble(w, 4050, 5000);
+assert(w.move('finger', 80, 20, 5000), 'the next tap works too');
+
+const both = createTracker();
+both.move('palm', 100, 400, 0);
+assert(!both.move('finger', 20, 20, 50));
+for (let i = 1; i <= 20; i++) {
+  wobble(both, i * 50, i * 50 + 50);
+  both.move('finger', 20, 20 + i * 6, i * 50 + 25);
+}
+assert(both.move('finger', 20, 141, 1100), 'a whole hand put down at once: the finger that explores is followed');
+
+for (const step of [1, 5, 13, 20]) { // pixels per frame, slow to fast
+  const slide = createTracker();
+  slide.move('finger', 20, 20, 0);
+  for (let i = 1; i < 40; i++) {
+    assert(!slide.move('palm', 100, 400 + i * step, i * 16), `a hand sliding as a whole stays on the finger, ${step} px`);
+    assert(slide.move('finger', 20, 20 + i * step, i * 16 + 1));
+  }
+}
+
+// Spoken answers
+for (const letter of 'abcdefghijklmnopqrstuvwxyz') assert.equal(heardIn([letter.toUpperCase()]), letter);
+for (const [words, heard] of [
+  ['Bee', 'b'], ["It's a B.", 'b'], ['the letter see', 'c'], ['B for ball', 'b'], ['b b b', 'b'], ['double you', 'w'], ['a', 'a'], ['is it a', 'a'],
+  ['I', 'i'], ['I think I', 'i'], ['cup three', '3'], ['6', '6'], ['Cup 4', '4'], ["I don't know", null], ['banana', null], ['', null],
+]) assert.equal(heardIn([words]), heard, words);
+assert.equal(heardIn(['banana', 'dee', 'b']), 'd', 'the best guess that names a letter wins');
 
 // The offline cache must list every file the page loads, and only files that exist.
 const root = path.join(__dirname, '..');
