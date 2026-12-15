@@ -80,21 +80,14 @@ So a child doesn't memorise 26 separate patterns. They learn ten, then two small
 
 ## What's different
 
-Parts of this exist, and some came long before us. This is what each one's own page says, read in December 2026.
+Parts of this already exist. Some apps let children feel Braille dots through vibration, some teach letters with lessons or games, some are free, and some work offline. Each of these pieces has been done before.
 
-| Already out there | What it does well | What we do differently |
-|---|---|---|
-| [V-Braille's VBReader](https://vbraille.cs.washington.edu/Applications) | Children and parents feel vibrating dots on a phone. **This is the idea we build on.** | The rules of Braille become a story, and the helper gets a part in it |
-| [BrailleBuzz](https://aph.org/product/braillebuzz-app) | A free first Braille app for young children. Parents [don't need Braille](https://www.aph.org/blog/a-braille-basics-app-for-kids/) here either. | It was designed around refreshable Braille displays. Ours needs only the phone. |
-| [Braille Academy](https://apps.apple.com/us/app/braille-academy-play-learn/id1561530189) | Free to start, and works offline | Its developer says it isn't specially designed for people with severe visual impairment. Ours starts from a blind child. |
-| [Braillito](https://braillito.com) | Dozens of lessons in 38 languages, with a path for families | It asks for a subscription when you open it. Ours is free. |
+What's different is that Braille Coop puts them together in one free, offline web page that a family can open on the phone they already have:
 
-**We didn't find one app that does all four of these:**
-
-1. The child explores by touch, on the phone the family already has.
-2. The helper knows no Braille, sees the answer, and has a real part to play.
-3. The story's rules are the rules of the alphabet.
-4. It opens from a link, costs nothing and keeps working offline.
+1. **The child explores by touch.** The phone buzzes under the finger in the cups that hold a dot.
+2. **The helper doesn't need Braille.** The helper sees the answer on screen, confirms it, and plays a real part in the story.
+3. **The story follows the alphabet.** The rules of the story, such as "a plus cup 3 is k", are the real rules of Braille, so the child learns the pattern and not just 26 separate shapes.
+4. **It opens from a link.** Nothing to install, no account, no subscription, and it keeps working offline after one visit.
 
 ## Every feature
 
