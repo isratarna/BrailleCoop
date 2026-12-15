@@ -7,7 +7,7 @@
 **Braille practice for families who can't buy a Braille device, on the Android phone they already have.**
 
 ![Price: free](https://img.shields.io/badge/price-free-ffd23f)
-![Size: 187 kB](https://img.shields.io/badge/size-187_kB-ffd23f)
+![Size: 189 kB](https://img.shields.io/badge/size-189_kB-ffd23f)
 ![Works offline](https://img.shields.io/badge/works-offline-1c6b74)
 ![Accessibility: 100](https://img.shields.io/badge/accessibility-100-1c6b74)
 ![License: MIT](https://img.shields.io/badge/license-MIT-3d2417)
@@ -32,7 +32,7 @@ A blind child learns Braille by practising, and some students in the US get [les
 |---|---|
 | **A Braille device.** One [buyer's guide](https://www.helenkeller.org/40-cells-to-empowerment-a-comparison-of-five-braille-displays-to-fortify-your-success/) lists 40-cell electronic displays at $1,399 to $3,195. | **$0**, on the Android phone the family already has |
 | **An adult who reads Braille,** to say "yes, that's g" and to see what went wrong | **An adult who doesn't.** The phone shows the answer and explains the mistake. |
-| **Steady internet, or a subscription** | **One 187 kB download,** smaller than many single photos. Then it works offline, except for the optional voice answers. |
+| **Steady internet, or a subscription** | **One 189 kB download,** smaller than many single photos. Then it works offline, except for the optional voice answers. |
 
 This hits hardest where money is short, and [89% of people with impaired vision](https://pmc.ncbi.nlm.nih.gov/articles/PMC5820628) live in low- and middle-income countries. So **here the cheaper phone is the better one**: a web page can make an Android phone vibrate, but not an iPhone.
 
