@@ -104,11 +104,12 @@ async function say(...spoken) {
 
 // Windows starts with a man's voice, which is wrong for Mother Hen. Where no name matches, she keeps the phone's own voice.
 const henVoice = () => synth.getVoices().find(v => v.localService && v.lang.startsWith('en') && /zira|jenny|aria|samantha|karen|female/i.test(v.name));
-// Only Bangladesh's voices, never bn-IN's accent: a woman's (Nabanita, in Edge) if there is one. Android's only
-// one is a man's, and it may write bn_BD.
+// A Bangladeshi voice first, then any other Bangla one (bn-IN), and English only if the phone has none.
+// Within each, a woman's (Nabanita, in Edge) if there is one. Android may write bn_BD.
 const bnVoice = () => {
-  const all = synth?.getVoices().filter(v => /^bn[-_]BD/i.test(v.lang)) ?? [];
-  return all.find(v => /nabanita|female/i.test(v.name)) ?? all[0] ?? null;
+  const all = synth?.getVoices().filter(v => /^bn([-_]|$)/i.test(v.lang)) ?? [];
+  const pick = list => list.find(v => /nabanita|female/i.test(v.name)) ?? list[0];
+  return pick(all.filter(v => /^bn[-_]BD/i.test(v.lang))) ?? pick(all) ?? null;
 };
 
 function sayLine([voice, words]) {
@@ -128,7 +129,10 @@ function sayLine([voice, words]) {
     finishIn(3000 + 150 * words.length); // Chrome sometimes never fires onend
     utterance = Object.assign(new SpeechSynthesisUtterance(words), { lang: 'en-US' }, VOICES[voice], { volume: set.quiet ? 0.6 : 1 });
     if (voice === 'hen') utterance.voice = henVoice() ?? null;
-    if (voice === 'bangla') utterance.voice = bnVoice();
+    if (voice === 'bangla') {
+      utterance.voice = bnVoice();
+      if (utterance.voice) utterance.lang = utterance.voice.lang; // a bn-IN voice must not be asked for bn-BD
+    }
     utterance.onend = finish;
     utterance.onerror = () => { if (endLine === finish) finishIn(readTime); }; // no voice: leave time to read
     synth.speak(utterance);
@@ -216,6 +220,13 @@ function tone(from, to, at, length, volume, type = 'sine') {
 }
 
 const tap = () => tone(700, 300, 0, 0.07, 0.35, 'triangle');
+// In a make round every cup is empty, so each one knocks differently: pitch is the row, and the right column clicks twice.
+// Pitch and rhythm work on a single phone speaker, where left and right panning would not.
+function knock(n) {
+  const { hz, twice } = knockOf(n);
+  if (twice) for (const at of [0, 0.07]) tone(hz, hz, at, 0.03, 0.3, 'square');
+  else tone(hz, hz * 0.6, 0, 0.09, 0.5);
+}
 // The first cheep in a cup is louder, so two chicks side by side can be told apart.
 const cheep = first => tone(1900, 1500, 0, 0.1, first ? 0.4 : 0.15);
 function hatchSound() {
@@ -279,6 +290,8 @@ let round = null; // the letter being felt; null while the story is talking betw
 let cup = null;   // the cup the finger is in
 let press = null; // where a finger or key went down, while it has not slid to another cup
 let sideways = false;
+let dwellTimer;   // a cup counts as felt only after the finger stays in it; the buzz itself is never delayed
+const DWELL = 150;
 
 // In a make round a cup holds a chick the child built; otherwise it holds the sign's dots.
 const holds = n => round.make ? round.built.has(n) : round.dots.includes(n);
@@ -289,23 +302,27 @@ function enterCup(next) {
   cup = next;
   press = null;
   stopCue();
+  clearTimeout(dwellTimer); // leaving a cup, lifting, or ending the round all come through here
   cups.forEach((el, i) => el.classList.toggle('here', i + 1 === cup));
   if (!cup || !round) return;
 
   if (round.hushable) { hush(); round.hushable = false; } // no talking while the child explores
   if (round.letter) meet(round.letter);
-  if (!holds(cup)) return tap();
+  if (!holds(cup)) return round.make ? knock(cup) : tap();
 
   // Break the buzz between two chicks side by side, so they don't feel like one.
   if (holds(last)) cueTimer = setTimeout(startCue, +set.gap);
   else startCue();
 
   if (round.make || round.found.size === round.dots.length) return;
-  round.found.add(cup);
-  if (round.found.size === round.dots.length) {
-    foundSound();
-    say(lines.found(round.dots.length), round.ask);
-  }
+  const [mine, here] = [round, cup];
+  dwellTimer = setTimeout(() => {
+    mine.found.add(here);
+    if (mine.found.size === mine.dots.length) {
+      foundSound();
+      say(lines.found(mine.dots.length), mine.ask);
+    }
+  }, DWELL);
 }
 
 function letGo() {

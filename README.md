@@ -38,7 +38,7 @@ This hits hardest where money is short, and [89% of people with impaired vision]
 
 Other apps teach Braille letters, use vibration, or work offline. We haven't found another that lets a blind child and an adult who can't read Braille practise together on one ordinary phone, with nothing to buy or install, and then tells that adult *why* a letter was missed.
 
-> Mina is 7 and blind. Her father can't read Braille, and the family shares one Android phone. Tonight she feels the cups and says "f". He holds **Again**, and his side of the screen says she never reached cup 5. He moves her finger over. "It's g!" Four eggs hatch. *(Mina is a made-up example.)*
+> Mina is 7 and blind. Her father can't read Braille, and the family shares one Android phone. Last Tuesday she kept saying "f" for "g". He couldn't feel the difference, had nothing printed for her to touch, and could only say "no, try again", so she guessed. Tonight she feels the cups and says "f". He holds **Again**, and his side of the screen says she never reached cup 5. He moves her finger over. "It's g!" Four eggs hatch. *(Mina is a made-up example.)*
 
 ## How it works
 
@@ -105,13 +105,14 @@ The same two birds keep working after z. Add the Rooster to a and it's **ch**. A
 - **What to do next.** "Try this next" marks the next place to play, and the practice record shows each sign as Discovering, Practicing or Familiar.
 
 **For the child**
-- **Make a letter.** From the second session on, the last round turns the game around. The child fills the empty carton, and a near miss is "Nearly! One more chick needs a cup."
+- **Make a letter.** From the second session on, the last round turns the game around. The child fills the empty carton, and a near miss is "Nearly! One more chick needs a cup." Each empty cup knocks differently, so a blind child can tell where the finger is: a higher knock is the top row, a lower one the bottom row, and the right column clicks twice. It works on a single phone speaker, with no headphones.
+- **The phone's edges are the guide.** The cups fill the screen, so cups 1, 2 and 3 run down the left edge and 4, 5 and 6 down the right. The Farmer is told this before practice starts. A cup counts as felt only after the finger stays in it for a moment, so a brush across it doesn't make the phone say "found every chick".
 - **Taught before it's tested.** A new letter is felt and named first, and asked for later. Letters that needed help come back first in the next session.
 - **Two chicks never feel like one.** There's a short break in the buzz between neighbours. Rewards never buzz, so a buzz always means a dot.
 - **A whole cast.** The storyteller, the chicks, a clucking Mother Hen and a crowing Rooster each have their own voice. They go quiet while the child explores.
 
 **For more families**
-- **Bangla Braille.** Ten vowels, অ to ঔ, with the story and the parent's hints in Bangla on phones that have a Bangladeshi voice. Bangla has mirror twins too: ই and এ, ও and ঔ.
+- **Bangla Braille.** Ten vowels, অ to ঔ, with the story and the parent's hints in Bangla on phones that have a Bangla voice. Bangla has mirror twins too: ই and এ, ও and ঔ.
 - **After the alphabet:** words to spell in the Garden, numbers in the Market, and ch, sh, and, the in the Rooster's Shortcuts.
 - **Children with some sight:** hide the answer, and the parent holds a button to peek. The hints then name no cup and no letter.
 - **Children sensitive to sound:** a quiet mode, softer and without the crack of the eggs.
@@ -287,7 +288,7 @@ flowchart TD
 
 </details>
 
-**What a real phone taught us.** Our Samsung Galaxy A34 kept buzzing after being told to stop, so the app now ends a buzz by playing a 1 ms one over it. A resting palm stole the touch from the finger, so the app learned to follow the touch that really travels. Starting at cup 1, in the top corner, pulled down the notification bar, so practice is fullscreen. And in a full session the app talked too much, so now it says where to start only in the first round, and the eggs don't always hatch with the same words.
+**What eyes-closed testing on a real phone taught us.** A sighted tester with eyes closed used one Samsung Galaxy A34 (the full log is in [PHONE-TEST.md](PHONE-TEST.md)). No blind child or Braille reader has tried it yet. The A34 kept buzzing after being told to stop, so the app now ends a buzz by playing a 1 ms one over it. A resting palm stole the touch from the finger, so the app learned to follow the touch that really travels. Starting at cup 1, in the top corner, pulled down the notification bar, so practice is fullscreen. And in a full session the app talked too much, so now it says where to start only in the first round, and the eggs don't always hatch with the same words.
 
 ### Tests
 
@@ -313,11 +314,11 @@ When you change a file, also change `VERSION` in `sw.js`, or phones keep the old
 
 - This is practice between lessons, not a replacement for physical Braille or a teacher.
 - A buzz isn't a bump. The whole phone vibrates, so the child learns where the dots are, not how they feel on paper.
-- It hasn't been tested with blind children, Braille readers or TalkBack users yet, and so far on only one Android phone.
+- It hasn't been tested with blind children, Braille readers or TalkBack users yet, and so far on only one Android phone. The cup knocks are untested with eyes closed on a phone.
 - It assumes a sighted helper, and TalkBack has to be paused during practice.
 - Voice answers usually need internet and can mishear letters that rhyme, such as b, d and e. They don't work in Firefox.
 - The hints know where the finger went, not what the child noticed. The practice record and the teacher's note aren't proof of learning.
-- The Bangla story needs a Bangladeshi voice on the phone. Without one, it's told in English. Voice answers aren't available in Bangla.
+- The Bangla story needs a Bangla voice on the phone: a Bangladeshi one first, then an Indian one. Without either, it's told in English. Voice answers aren't available in Bangla.
 - Letters a–z, numbers 0 to 9, some English contractions and Bangla vowels only: no Bangla consonants, capitals or punctuation.
 
 ## What's next

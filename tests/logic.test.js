@@ -3,7 +3,11 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { CHAPTERS } = require('../letters.js');
-const { levelOf, lettersIn, planSession, cupAt, createTracker, heardIn, nextWords, teacherNote, nextPlace, signToMake } = require('../logic.js');
+const { knockOf, levelOf, lettersIn, planSession, cupAt, createTracker, heardIn, nextWords, teacherNote, nextPlace, signToMake } = require('../logic.js');
+
+// Every cup knocks differently, by pitch and by rhythm
+assert.equal(new Set([1, 2, 3, 4, 5, 6].map(n => JSON.stringify(knockOf(n)))).size, 6);
+assert.deepEqual([knockOf(1), knockOf(6)], [{ hz: 900, twice: false }, { hz: 400, twice: true }]);
 
 // Levels
 assert.equal(levelOf(undefined), null);

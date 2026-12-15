@@ -87,7 +87,7 @@ const spy = () => {
     await take(page);
     let p = await centre(page, 1);
     await touch(page, 'touchStart', [p]);
-    for (const n of [2, 3, 4, 5, 6]) { p = await centre(page, n); await touch(page, 'touchMove', [p]); await sleep(130); }
+    for (const n of [2, 3, 4, 5, 6]) { p = await centre(page, n); await touch(page, 'touchMove', [p]); await sleep(220); }
     await touch(page, 'touchEnd', []);
     await sleep(400);
     r = await take(page);
@@ -332,6 +332,8 @@ const spy = () => {
   await page.tap('#start'); await page.tap('#wiggle-yes'); await pick(page, 'barn'); await page.tap('#setup-done'); await page.tap('#practise'); await sleep(700);
   r = await take(page);
   check("Barn's first visit doesn't spoil the rule", r.spoken.includes('Welcome to the Barn!') && !r.spoken.some(s => s.includes('always sits')), JSON.stringify(r.spoken));
+  await page.evaluate(() => { enterCup(1); enterCup(null); }); await sleep(300);
+  check('a brush across a cup is not counted as felt', await page.evaluate(() => round.found.size === 0));
   await page.evaluate(() => { for (const n of [1, 2, 3, 4, 5, 6]) enterCup(n); enterCup(null); }); await sleep(500);
   check('a letter the child never met is named before it is changed', (await take(page)).spoken.some(s => s.startsWith('This is the letter') && s.endsWith('Can you say it?')));
 

@@ -214,15 +214,15 @@ const spy = voices => {
   }
   check('the cups keep their size in every place', sizes.length === 4 && sizes.every(s => s === sizes[0]) && JSON.parse(sizes[0]).length === 6, sizes.join(' | '));
 
-  // Bangladesh's voices only, a woman's first.
-  for (const [voices, name] of [[[KOLKATA, BANGLA, NABANITA], NABANITA.name], [[KOLKATA, BANGLA], BANGLA.name], [[KOLKATA], null]]) {
+  // Bangladesh's voices first, a woman's first, then any other Bangla voice.
+  for (const [voices, name] of [[[KOLKATA, BANGLA, NABANITA], NABANITA.name], [[KOLKATA, BANGLA], BANGLA.name], [[KOLKATA], KOLKATA.name], [[], null]]) {
     page = await open(voices);
     check(`bangla voice from ${voices.length}: ${name}`, await page.evaluate(() => bnVoice()?.name ?? null) === name);
     await page.browserContext().close();
   }
 
-  // Without a Bangladeshi voice, the Bangla place is said in English.
-  page = await open([ENGLISH, KOLKATA]);
+  // Without any Bangla voice, the Bangla place is said in English.
+  page = await open([ENGLISH]);
   await page.tap('#start'); await page.tap('#wiggle-yes');
   await page.evaluate(() => { document.querySelector('[name=language][value=bangla]').click(); });
   await page.tap('#setup-done');

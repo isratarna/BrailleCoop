@@ -69,7 +69,7 @@ const spy = () => {
         practise(); sessions++; let n = 0;
         while (document.body.dataset.screen === 'practice') {
           if (round?.make) { const before = data.farm, dots = round.dots; for (const d of dots) toggle(d); act('yes'); await nap(1); n++; rounds++; if (data.farm !== before + dots.length) bad.push('make farm ' + before + ' ' + data.farm); }
-          else if (round) { const before = data.farm, dots = round.dots; for (const d of [1, 2, 3, 4, 5, 6]) enterCup(d); enterCup(null); if (round.found.size !== dots.length) bad.push('found'); act('yes'); await nap(1); n++; rounds++; if (data.farm !== before + dots.length) bad.push('farm ' + before + ' ' + data.farm); }
+          else if (round) { const before = data.farm, dots = round.dots; for (const d of [1, 2, 3, 4, 5, 6]) { enterCup(d); await nap(170); } enterCup(null); if (round.found.size !== dots.length) bad.push('found'); act('yes'); await nap(1); n++; rounds++; if (data.farm !== before + dots.length) bad.push('farm ' + before + ' ' + data.farm); }
           await nap(2); if (n > 12) { bad.push('endless session'); break; }
         }
         if (n < 3 || n > 9) bad.push(`${ch} session of ${n} rounds`); // up to 8 letter rounds, then the make round

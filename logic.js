@@ -66,6 +66,9 @@ function cupAt(x, y, width, height) {
   return (x < width / 2 ? 0 : 3) + Math.floor(3 * y / height) + 1;
 }
 
+// How an empty cup knocks in a make round: pitch tells the row (1 to 3 are the left column, 4 to 6 the right), and the right column clicks twice.
+const knockOf = n => ({ hz: [900, 600, 400][(n - 1) % 3], twice: n > 3 });
+
 // Follows the finger that is exploring and ignores a resting palm. A real palm is never quite still,
 // so only a touch that travels counts as exploring. Another touch takes over when:
 // - it lands while the followed one hasn't travelled for a while, or
@@ -140,4 +143,4 @@ function teacherNote(record, notes) {
     "This shows what the finger did and what the phone heard. It isn't a test."].filter(Boolean).join('\n');
 }
 
-if (typeof module === 'object') module.exports = { nextPlace, signToMake, levelOf, lettersIn, planSession, cupAt, createTracker, heardIn, nextWords, teacherNote };
+if (typeof module === 'object') module.exports = { knockOf, nextPlace, signToMake, levelOf, lettersIn, planSession, cupAt, createTracker, heardIn, nextWords, teacherNote };
