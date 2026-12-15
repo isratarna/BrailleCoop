@@ -104,7 +104,12 @@ async function say(...spoken) {
 
 // Windows starts with a man's voice, which is wrong for Mother Hen. Where no name matches, she keeps the phone's own voice.
 const henVoice = () => synth.getVoices().find(v => v.localService && v.lang.startsWith('en') && /zira|jenny|aria|samantha|karen|female/i.test(v.name));
-const bnVoice = () => synth?.getVoices().find(v => v.lang.startsWith('bn')) ?? null;
+// Only Bangladesh's voices, never bn-IN's accent: a woman's (Nabanita, in Edge) if there is one. Android's only
+// one is a man's, and it may write bn_BD.
+const bnVoice = () => {
+  const all = synth?.getVoices().filter(v => /^bn[-_]BD/i.test(v.lang)) ?? [];
+  return all.find(v => /nabanita|female/i.test(v.name)) ?? all[0] ?? null;
+};
 
 function sayLine([voice, words]) {
   $('caption').textContent = words;
@@ -531,6 +536,7 @@ function meet(letter) {
 
 let session = 0; // goes up when a session starts or ends, so an old one knows to stop
 let tally = {};  // Yes answers per sign in this session: the make round practises the most-said one
+let rounds = 0;  // rounds played in this session
 
 // Plays one carton until the Farmer says Yes or the phone hears the answer. Returns false if the session ended meanwhile.
 async function play(next, ...intro) {
@@ -540,7 +546,11 @@ async function play(next, ...intro) {
   enterCup(null);
   draw();
   // A make round starts with its own intro, and the Farmer's list of what is missing follows it.
-  const told = say(...intro, ...(round.make ? [] : [lines.start]));
+  const turn = rounds++;
+  const spoken = [...intro, ...(round.make || turn ? [] : [lines.start])];
+  // The child knows where to begin after the first round, so the reminder is only shown, for the Farmer.
+  if (!spoken.length) { $('caption').textContent = lines.start[1]; setCaptionLive(); }
+  const told = spoken.length ? say(...spoken) : Promise.resolve();
   if (round.make) hintAfter(told, intro.at(-1)[1], makeHint);
   await new Promise(resolve => { round.answered = resolve; });
   const { letter, helped, reveal = [lines.yes(letter)], sign } = round;
@@ -562,7 +572,7 @@ async function play(next, ...intro) {
   showFarm();
   await wait(800);
   if (session !== mine) return false;
-  await say(...reveal, lines.hatch(n));
+  await say(...reveal, lines.hatch(n, turn));
   return session === mine;
 }
 
@@ -665,6 +675,7 @@ async function practise() {
   // Bangla is said in Bangla only with a Bangla voice to say it; typed letters are always English.
   lines = chapter === 'bangla' && !own.length && bnVoice() ? BANGLA_STORY : STORY;
   tally = {};
+  rounds = 0;
   const words = chapter === 'words' && !own.length; // spelled, not felt one sign at a time
   // Typed letters get the two extra rounds that the Henhouse spends on k, so a four-letter name fits.
   const plan = words ? [] : own.length ? planSession(own, data.record, 7) : planSession(CHAPTERS[chapter], data.record);

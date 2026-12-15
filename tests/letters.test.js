@@ -58,11 +58,13 @@ for (const story of [STORY, BANGLA_STORY]) for (const sign in SIGNS) {
     assert(VOICES[voice] && !/undefined|null|NaN/.test(words), `${sign}: ${words}`);
   }
 }
+assert.equal(new Set([0, 1, 2].map(turn => STORY.hatch(2, turn)[1])).size, 3, 'rounds end with different hatching lines');
+assert.equal(STORY.hatch(1, 5)[1], 'Peep! One more chick on the farm!');
 assert.equal(STORY.yes('the')[1], 'Yes! The sign for "the"!');
 assert.equal(STORY.yes('5')[1], 'Yes! The number 5!');
 assert.equal(STORY.wasLetter('0')[1], "Without the number sign, it's the letter J.");
 assert.equal(STORY.hiding([4, 5])[1], 'Two chicks are still hiding. Feel the right side.');
 assert.equal(STORY.link('ch', 'a', 6)[1], "The letter A, plus the Rooster. That's the sign for C H, as in chick!");
-assert.equal(BANGLA_STORY.tell('আ', BANGLA.আ)[1], 'এটা স্বরে আ। ছানা আছে ৩, ৪ আর ৫ নম্বর ঘরে।');
+assert.equal(BANGLA_STORY.tell('আ', BANGLA.আ)[1], 'এটা স্বরে আ। ছানা আছে তিন, চার আর পাঁচ নম্বর ঘরে।');
 
 console.log('letters: ok');

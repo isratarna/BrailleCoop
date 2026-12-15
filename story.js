@@ -56,7 +56,12 @@ const STORY = {
   found: n => ['narrator', n === 1 ? 'You found the chick!' : n === 2 ? 'You found both chicks!' : `You found all ${n} chicks!`],
   ask: sign => ['narrator', `Which ${{ letter: 'letter', number: 'number', contraction: 'sign', bangla: 'Bangla letter' }[kind(sign)]} do the chicks make?`],
   yes: sign => ['narrator', `Yes! ${nameOf(sign).replace(/^t/, 'T')}!`],
-  hatch: n => ['chicks', `Peep peep! ${COUNT[n]} new ${n === 1 ? 'chick' : 'chicks'} for your farm!`],
+  // turn is the round's number in the session, so rounds don't all end with the same words.
+  hatch: (n, turn = 0) => ['chicks', [
+    `Peep peep! ${COUNT[n]} new ${n === 1 ? 'chick' : 'chicks'} for your farm!`,
+    `Crack! ${COUNT[n]} new ${n === 1 ? 'chick has' : 'chicks have'} hatched!`,
+    `Peep! ${COUNT[n]} more ${n === 1 ? 'chick' : 'chicks'} on the farm!`,
+  ][turn % 3]],
   again: ['narrator', "The chicks are still sleeping. Let's feel again!"],
   // After a spoken answer. Never "wrong": the phone may have misheard.
   heard: what => ['narrator', `I heard ${what}. Feel again, or say it once more!`],
@@ -118,39 +123,45 @@ const STORY = {
 // here is said in English.
 const BANGLA_NAME = { অ: 'স্বরে অ', আ: 'স্বরে আ', ই: 'হ্রস্ব ই', ঈ: 'দীর্ঘ ঈ', উ: 'হ্রস্ব উ', ঊ: 'দীর্ঘ ঊ', এ: 'এ', ঐ: 'ঐ', ও: 'ও', ঔ: 'ঔ' };
 const bnCount = ['', 'একটা', 'দুইটা', 'তিনটা', 'চারটা', 'পাঁচটা', 'ছয়টা'];
-const bnCups = cups => listOf(cups.map(n => '০১২৩৪৫৬'[n]), 'আর');
-const bnSide = cups => ({ left: 'বাঁ দিকে', right: 'ডান দিকে', both: 'দুই দিকেই' })[sideOf(cups)];
+// Spoken lines spell the cup numbers out, so the voice can't misread a digit. The Farmer's lines use digits.
+const bnCups = cups => listOf(cups.map(n => ['', 'এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়'][n]), 'আর');
+const bnDigits = cups => listOf(cups.map(n => '০১২৩৪৫৬'[n]), 'আর');
+const bnSide = cups => ({ left: 'বাম পাশে', right: 'ডান পাশে', both: 'দুই পাশেই' })[sideOf(cups)];
 const bn = text => ['bangla', text];
 const BANGLA_STORY = {
   ...STORY,
   upright: bn('ফোনটা সোজা করে ধরো।'),
-  bangla: bn('চলো, ছানাদের সাথে বাংলা স্বরবর্ণ খুঁজি!'),
-  start: bn('উপরের বাঁ কোণ থেকে শুরু করো। ওটা ১ নম্বর ঘর!'),
-  firstLesson: bn('আগে বাঁ দিকে ১, ২, ৩, তারপর ডান দিকে ৪, ৫, ৬ ছুঁয়ে দেখো।'),
-  found: n => bn(n === 1 ? 'ছানাটা পেয়ে গেছ!' : `${bnCount[n]} ছানাই পেয়ে গেছ!`),
-  ask: () => bn('ছানারা মিলে কোন অক্ষর বানিয়েছে?'),
-  yes: sign => bn(`হ্যাঁ! এটা ${BANGLA_NAME[sign]}!`),
-  hatch: n => bn(`চিঁ চিঁ! তোমার খামারে আরও ${bnCount[n]} ছানা!`),
-  again: bn('ছানারা এখনও ঘুমাচ্ছে। চলো, আবার ছুঁয়ে দেখি!'),
+  bangla: bn('চলো, লুকোচুরি খেলি! মুরগির ছানারা লুকিয়ে আছে, তুমি ওদের খুঁজে বের করো।'),
+  start: bn('সবার উপরে, বাম পাশের ঘর থেকে শুরু করো। ওটা এক নম্বর ঘর।'),
+  firstLesson: bn('বাম পাশ দিয়ে আঙুল নামাও: এক, দুই, তিন। এবার ডান পাশ দিয়ে: চার, পাঁচ, ছয়।'),
+  found: n => bn(n === 1 ? 'এই তো, ছানাটাকে পেয়ে গেছ!' : 'বাহ, সব ছানা পেয়ে গেছ!'),
+  ask: () => bn('বলো তো, এটা কোন অক্ষর?'),
+  yes: sign => bn(`একদম ঠিক! এটা ${BANGLA_NAME[sign]}।`),
+  hatch: (n, turn = 0) => bn([
+    `ডিম ফুটেছে! ${bnCount[n]} নতুন ছানা এসেছে তোমার খামারে।`,
+    `তোমার খামারে আরও ${bnCount[n]} ছানা এসেছে!`,
+    `কী মজা! আরও ${bnCount[n]} ছানা পেলে তুমি।`,
+  ][turn % 3]),
+  again: bn('ডিম এখনও ফোটেনি। চলো, আরেকবার ছুঁয়ে দেখি!'),
   tell: (sign, cups) => bn(`এটা ${BANGLA_NAME[sign]}। ছানা আছে ${bnCups(cups)} নম্বর ঘরে।`),
-  dots: cups => bn(`ব্রেইলে এটা ডট ${bnCups(cups)}।`),
-  introduce: (sign, cups) => bn(`${BANGLA_STORY.tell(sign, cups)[1]} এবার তুমি বলো!`),
-  hiding: cups => bn(`${bnCount[cups.length]} ছানা এখনও লুকিয়ে আছে। ${bnSide(cups)} খোঁজো।`),
-  leftFirst: bn('আবার ছুঁয়ে দেখো। আগে বাঁ দিক, তারপর ডান দিক।'),
-  farmerMissed: cups => `${bnCups(cups)} নম্বর ঘর এখনও ছোঁয়নি। আঙুলটা ওখানে নিয়ে যান।`,
-  farmerTwin: (sign, twin) => `${twin} বলেছে? ওটা ${sign}-এর উল্টো জোড়া। আগে বাঁ দিকটা ছুঁতে বলুন।`,
-  farmerName: 'সব ছানা পেয়েছে। নামটা মনে না পড়লে Tell me চেপে ধরুন।',
-  farmerMissedHidden: 'সব ছানা এখনও ছোঁয়নি।',
-  farmerTwinHidden: 'এটার একটা উল্টো জোড়া আছে। আগে বাঁ দিকটা ছুঁতে বলুন।',
-  make: sign => bn(`চলো, ছানাদের ঘুম পাড়াই! ${BANGLA_NAME[sign]} বানাও।`),
-  makeHow: bn('আঙুল বুলিয়ে ঘর খোঁজো। টোকা দিলে ছানা ঢুকবে, আবার দিলে বেরোবে।'),
-  chickIn: cup => bn(`${bnCups([cup])} নম্বর ঘরে ছানা।`),
-  chickOut: cup => bn(`${bnCups([cup])} নম্বর ঘর খালি।`),
-  made: sign => bn(`এটাই ${BANGLA_NAME[sign]}! শুভরাত্রি, ছানারা!`),
-  makeMissing: n => bn(`আর একটু! আরও ${bnCount[n]} ছানার ঘর লাগবে।`),
+  dots: cups => bn(`ব্রেইলে একে বলে ডট ${bnCups(cups)}।`),
+  introduce: (sign, cups) => bn(`${BANGLA_STORY.tell(sign, cups)[1]} এবার তুমি বলো তো!`),
+  hiding: cups => bn(`${bnCount[cups.length]} ছানা এখনও লুকিয়ে আছে! ${bnSide(cups)} খোঁজো তো।`),
+  leftFirst: bn('চলো, আবার ছুঁয়ে দেখি। আগে বাম পাশ, তারপর ডান পাশ।'),
+  farmerMissed: cups => `${bnDigits(cups)} নম্বর ঘর এখনও ছোঁয়া হয়নি। ওর আঙুলটা সেখানে নিয়ে যান।`,
+  farmerTwin: (sign, twin) => `${twin} বলেছে? ${twin} আর ${sign} আয়নার মতো উল্টো। আগে বাম পাশটা ছুঁতে বলুন।`,
+  farmerName: 'সব ছানাই পেয়েছে। নামটা মনে না এলে "Tell me" চেপে ধরুন।',
+  farmerMissedHidden: 'এখনও সব ছানা খুঁজে পায়নি।',
+  farmerTwinHidden: 'এই অক্ষরের একটা উল্টো জোড়া আছে। আগে বাম পাশটা ছুঁতে বলুন।',
+  make: sign => bn(`ছানাদের ঘুমের সময় হয়েছে! ওদের শুইয়ে ${BANGLA_NAME[sign]} বানাও তো।`),
+  makeHow: bn('আঙুল দিয়ে ঘর খোঁজো। ছানাকে শোয়াতে একবার টোকা দাও, তুলে নিতে আরেকবার।'),
+  chickIn: cup => bn(`${bnCups([cup])} নম্বর ঘরে ছানা শুয়ে পড়েছে।`),
+  chickOut: cup => bn(`${bnCups([cup])} নম্বর ঘর থেকে ছানা উঠে গেছে।`),
+  made: sign => bn(`দারুণ! ${BANGLA_NAME[sign]} হয়ে গেছে। ছানারা এবার আরামে ঘুমাবে।`),
+  makeMissing: n => bn(`আর একটু! আরও ${bnCount[n]} ছানাকে শোয়াতে হবে।`),
   makeExtra: n => bn(`আর একটু! ${bnCount[n]} ছানা অন্য ঘরে ঘুমাতে চায়।`),
-  farmerMake: (missing, extra) => [missing.length && `এখনও খালি: ${bnCups(missing)}।`, extra.length && `লাগবে না: ${bnCups(extra)}।`].filter(Boolean).join(' '),
-  bedtime: bn('ছানাদের ঘুম পেয়েছে। শুভরাত্রি, ছানারা!'),
+  farmerMake: (missing, extra) => [missing.length && `ছানা লাগবে: ${bnDigits(missing)}।`, extra.length && `ছানা লাগবে না: ${bnDigits(extra)}।`].filter(Boolean).join(' '),
+  bedtime: bn('অনেক খেলা হলো! ছানারা এবার ঘুমাবে। শুভরাত্রি!'),
 };
 
 if (typeof module === 'object') module.exports = { VOICES, STORY, BANGLA_STORY, nameOf };

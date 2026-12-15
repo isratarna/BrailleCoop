@@ -244,7 +244,7 @@ const spy = () => {
       for (const T of [STORY, BANGLA_STORY]) {
         all.push(T.farmerMissed([1, 2, 3, 4, 5, 6]), T.farmerMissed([3]), T.farmerMissedHidden, T.farmerName, T.leftFirst,
           T.farmerMake([1, 2, 3, 4, 5, 6], []), T.farmerMake([1], [2, 3, 4, 5, 6]), T.farmerMake([], [4]),
-          T.makeExtra(5), T.makeMissing(5), T.chickIn(6), T.chickOut(6), T.hiding([1, 2, 3, 4, 5, 6]));
+          T.makeExtra(5), T.makeMissing(5), ...[1, 2].flatMap(turn => [T.hatch(1, turn), T.hatch(6, turn)]), T.chickIn(6), T.chickOut(6), T.hiding([1, 2, 3, 4, 5, 6]));
       }
       for (const l of ['number', 'with']) all.push(STORY.heard(l));
       const cap = document.getElementById('caption'), ans = document.getElementById('answer'), q = document.getElementById('question'), c = document.getElementById('carton');

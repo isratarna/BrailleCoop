@@ -9,6 +9,8 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'P
 const BANGLA_SCRIPT = /[\u0980-\u09FF]/;
 const ENGLISH = { name: 'Microsoft David', lang: 'en-US', localService: true };
 const BANGLA = { name: 'Bangla fake', lang: 'bn-BD', localService: true };
+const KOLKATA = { name: 'Microsoft Tanishaa female', lang: 'bn-IN', localService: true };
+const NABANITA = { name: 'Microsoft Nabanita', lang: 'bn-BD', localService: false };
 const PHONE = { width: 412, height: 892, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 
 // Fake speech records each line and the voice it asked for. The fake utterance takes plain properties.
@@ -212,13 +214,20 @@ const spy = voices => {
   }
   check('the cups keep their size in every place', sizes.length === 4 && sizes.every(s => s === sizes[0]) && JSON.parse(sizes[0]).length === 6, sizes.join(' | '));
 
-  // Without a Bangla voice, the Bangla place is said in English.
-  page = await open();
+  // Bangladesh's voices only, a woman's first.
+  for (const [voices, name] of [[[KOLKATA, BANGLA, NABANITA], NABANITA.name], [[KOLKATA, BANGLA], BANGLA.name], [[KOLKATA], null]]) {
+    page = await open(voices);
+    check(`bangla voice from ${voices.length}: ${name}`, await page.evaluate(() => bnVoice()?.name ?? null) === name);
+    await page.browserContext().close();
+  }
+
+  // Without a Bangladeshi voice, the Bangla place is said in English.
+  page = await open([ENGLISH, KOLKATA]);
   await page.tap('#start'); await page.tap('#wiggle-yes');
   await page.evaluate(() => { document.querySelector('[name=language][value=bangla]').click(); });
   await page.tap('#setup-done');
   await page.tap('#practise'); await sleep(800);
-  check('bangla without a Bangla voice is said in English', await page.evaluate(() => spoken.includes("Let's find some Bangla letters!") && !utter.some(u => u.voice === 'Bangla fake')));
+  check('bangla without a Bangla voice is said in English', await page.evaluate(() => spoken.includes("Let's find some Bangla letters!") && !utter.some(u => u.voice)));
   await page.browserContext().close();
 
   check('no page errors', errors.length === 0, errors.join('\n'));
