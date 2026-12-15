@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { CHAPTERS } = require('../letters.js');
-const { levelOf, lettersIn, planSession, cupAt, createTracker, heardIn } = require('../logic.js');
+const { levelOf, lettersIn, planSession, cupAt, createTracker, heardIn, nextWords, teacherNote, nextPlace, signToMake } = require('../logic.js');
 
 // Levels
 assert.equal(levelOf(undefined), null);
@@ -81,8 +81,27 @@ for (const letter of 'abcdefghijklmnopqrstuvwxyz') assert.equal(heardIn([letter.
 for (const [words, heard] of [
   ['Bee', 'b'], ["It's a B.", 'b'], ['the letter see', 'c'], ['B for ball', 'b'], ['b b b', 'b'], ['double you', 'w'], ['a', 'a'], ['is it a', 'a'],
   ['I', 'i'], ['I think I', 'i'], ['cup three', '3'], ['6', '6'], ['Cup 4', '4'], ["I don't know", null], ['banana', null], ['', null],
+  ['seven', '7'], ['eight', '8'], ['ate', '8'], ['nine', '9'], ['zero', '0'], ['Oh', 'o'], ['0', '0'],
 ]) assert.equal(heardIn([words]), heard, words);
 assert.equal(heardIn(['banana', 'dee', 'b']), 'd', 'the best guess that names a letter wins');
+for (const digit of '1234567890') assert.equal(heardIn([digit]), digit);
+
+// Words: the ones with the fewest letters still unknown come first
+const known = { b: { yes: 1 }, e: { yes: 1 }, d: { yes: 1 } };
+assert.equal(nextWords(['cab', 'bed', 'dig'], known, 1)[0], 'bed', 'a word with every letter known comes first');
+assert.equal(nextWords(['cab', 'bed', 'dig', 'hen'], {}, 2).length, 2, 'two words per session');
+
+// Teacher's note: single events are left out
+const note = teacherNote(
+  { a: { yes: 3, streak: 3 }, b: { yes: 1, streak: 0 }, c: { yes: 0, streak: 0 } },
+  { cups: { 5: 4, 2: 1 }, twins: { 'd f': 3, 'e i': 1 } },
+);
+assert.equal(note, [
+  'Braille Coop practice note', 'Familiar: a', 'Practicing: b', 'Discovering: c',
+  'Mixed up: D and F (mirror twins), 3 times', 'Often missed: cup 5 (4 times)',
+  "This shows what the finger did and what the phone heard. It isn't a test.",
+].join('\n'));
+assert.equal(teacherNote({}, { cups: {}, twins: {} }).split('\n').length, 2, 'an empty note has only its title and footer');
 
 // The offline cache must list every file the page loads, and only files that exist.
 const root = path.join(__dirname, '..');
@@ -90,5 +109,18 @@ const cached = [...fs.readFileSync(path.join(root, 'sw.js'), 'utf8').matchAll(/'
 for (const file of cached.filter(Boolean)) assert(fs.existsSync(path.join(root, file)), `${file} exists`);
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const [, file] of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) assert(cached.includes(file), `${file} is cached`);
+
+// The suggested place, and the sign to make
+const yesTo = signs => Object.fromEntries([...signs].map(sign => [sign, { yes: 1, streak: 0 }]));
+assert.equal(nextPlace({}, false), 'henhouse');
+assert.equal(nextPlace({ ...yesTo('abcdefghij'), j: { yes: 0, streak: 0 } }, false), 'henhouse', 'a letter only met is not finished');
+assert.equal(nextPlace(yesTo('abcdefghij'), false), 'barn');
+assert.equal(nextPlace(yesTo('abcdefghijklmnopqrstuvwxyz'), false), 'words');
+assert.equal(nextPlace(yesTo('abcdefghijklmnopqrstuvwxyz'), true), 'numbers');
+assert.equal(nextPlace(yesTo('abcdefghijklmnopqrstuvwxyz1234567890'), true), 'shortcuts');
+assert.equal(nextPlace(yesTo([...'abcdefghijklmnopqrstuvwxyz1234567890', ...CHAPTERS.shortcuts]), true), null);
+assert.equal(signToMake({ a: 3, b: 1 }, yesTo('b')), 'b', 'never a sign without a Yes');
+assert.equal(signToMake({ a: 1, b: 2 }, yesTo('ab')), 'b');
+assert.equal(signToMake({ a: 1 }, {}), null);
 
 console.log('logic: ok');

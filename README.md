@@ -81,8 +81,12 @@ So the child doesn't have to memorise 26 separate patterns. They learn ten, then
 
 **Helping**
 - The Farmer sees the letter, its dots and every spoken line. **Yes!** hatches the eggs, **Again** gives another try, and **Tell me** says the letter and its cups.
+- When a round goes wrong, the Farmer's strip gives a hint: which cup was missed, or which twin, such as d and b, was mixed up. The hint is shown, never spoken, so the child isn't told "wrong".
+- Every session ends with **Make a letter**: the child fills the carton with chicks, tapping a cup to add or remove one, and the Farmer checks it. It runs only after a sign got at least one Yes, never in a first session.
 - Type this week's lesson or the child's name, and those letters become the session.
-- The practice record shows each letter as Discovering, Practicing or Familiar, so a teacher can see what happened between lessons.
+- Pick a place: the Henhouse, the Barn, the Yard, **Words** (spell with letters the child knows), **Numbers** (1 to 9 and 0), **Rooster's Shortcuts** (ch, sh, and, the), or **বাংলা** (Bangla vowels, অ to ঔ). Switch the app between English and বাংলা.
+- The practice record shows each sign as Discovering, Practicing or Familiar, so a teacher can see what happened between lessons.
+- **Note for the teacher** on the summary screen: a short plain-text note of what the finger felt and what the phone heard. Share it or copy it. It isn't a test.
 - On a phone, buttons need a half-second hold, so a child's hand can't press them by accident.
 
 **Learning**
@@ -93,9 +97,9 @@ So the child doesn't have to memorise 26 separate patterns. They learn ten, then
 **Fitting the child and the phone**
 - Children with some sight: hide the answer, and the Farmer holds a button to peek.
 - Children sensitive to sound: a quiet mode, softer and without the crack of the eggs.
-- TalkBack users: spoken and written steps to pause it and bring it back. With the app's own voice off, a screen reader can read the story.
+- TalkBack users: spoken and written steps to pause it and bring it back. With the app's own voice off, a screen reader can read the story. TalkBack can also stay on: find a cup and double-tap it to feel it. It's slower, and each cup is labelled only "Cup 1" to "Cup 6", never full or empty.
 - Three buzz patterns and three lengths of break. A wiggle check finds out if the phone can buzz, and if it can't, the chicks cheep.
-- Voice answers understand "bee", "it's the letter B", "B for ball" and "cup three". If the phone hears another letter, it repeats it back and lets the child try again.
+- Voice answers understand "bee", "it's the letter B", "B for ball" and "cup three". If the phone hears another letter, it repeats it back and lets the child try again. The voice controls are hidden in বাংলা.
 - All six screens score 100 for accessibility in Lighthouse.
 
 <details>
@@ -248,20 +252,19 @@ When you change a file, also change `VERSION` in `sw.js`, or phones keep the old
 - It assumes a sighted helper, and TalkBack has to be paused during practice.
 - Voice answers usually need internet and can mishear letters that rhyme, such as b, d and e. They don't work in Firefox.
 - The practice record shows what the helper tapped or the phone heard. It isn't proof of learning.
-- Letters a–z only: no contractions, numbers or punctuation.
+- Letters a–z, numbers 0 to 9 and Bangla vowels only: no contractions or punctuation.
 
 ## What's next
 
 - Test with blind children, Braille readers and teachers, and on the cheapest phones we can find
 - An audio mode for the Farmer, so a blind parent can be the helper too
-- A round where the child makes the letter, and the app checks it
-- Numbers, short words and other Braille codes
+- More Braille codes and places, and more Bangla
 
 ## Credits
 
 - Vibration Braille: V-Braille (Jayant, Acuario, Johnson, Hollier and Ladner, ASSETS 2010).
 - The egg carton as a Braille cell: [an activity for Braille students](https://www.pathstoliteracy.org/well-just-cracks-me/) on Paths to Literacy.
-- The letter table was checked against [liblouis](https://github.com/liblouis/liblouis) (`latinLetterDef6Dots.uti`).
+- The letter table was checked against [liblouis](https://github.com/liblouis/liblouis) (`latinLetterDef6Dots.uti`), and the Words, Numbers and Bangla dot tables against its `en-ueb-g2.ctb` and `bengali.cti`.
 - Fonts: [Gabarito](https://github.com/naipefoundry/gabarito) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), both under the SIL Open Font License (see `fonts/`).
 - No third-party code in the app. Pictures and sounds were made for this project.
 

@@ -45,6 +45,15 @@ const spy = () => {
   const text = (page, sel) => page.$eval(sel, el => el.textContent);
   const hold = async (page, act, ms = 650) => { const p = await mid(page, `[data-act=${act}]`); await touch(page, 'touchStart', [p]); await sleep(ms); await touch(page, 'touchEnd', []); };
   const visible = page => page.evaluate(() => document.querySelector('section:not([hidden])').id);
+  // The places sit in closed <details> groups, so open the group before choosing a place.
+  const pick = (page, value) => page.evaluate(v => { const r = document.querySelector(`[name=chapter][value=${v}]`); r.closest('details')?.setAttribute('open', ''); r.click(); }, value);
+  // The make round: a chick in each cup of the sign, then Check. Returns how many chicks it hatched.
+  const makeIt = async page => {
+    const dots = await page.evaluate(() => SIGNS[round.sign]);
+    for (const n of dots) { await touch(page, 'touchStart', [await centre(page, n)]); await sleep(60); await touch(page, 'touchEnd', []); await sleep(60); }
+    await hold(page, 'yes'); await sleep(4000);
+    return dots.length;
+  };
 
   // ---------- Phone: full first session ----------
   let page = await open(true);
@@ -127,6 +136,10 @@ const spy = () => {
   await hold(page, 'yes'); await sleep(3300);
   r = await take(page);
   check('Mother Hen reveals herself and links a to k', r.spoken.some(s => s.includes('Mother Hen! I always sit in cup 3')) && r.spoken.some(s => s.includes("That's the letter K")), JSON.stringify(r.spoken));
+  // The very first session has no make round.
+  await sleep(1000);
+  r.spoken.push(...(await take(page)).spoken);
+  check('the first session skips Make a letter', !r.spoken.some(s => s.includes('tuck the chicks in')), JSON.stringify(r.spoken));
   check('ends at bedtime with the TalkBack reminder', await visible(page) === 'summary' && r.spoken.some(s => s.includes('Good night')), await visible(page));
   await page.screenshot({ path: OUT + '8-summary.png', fullPage: true });
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('braille-coop')));
@@ -144,6 +157,14 @@ const spy = () => {
   await page.goBack(); await sleep(200);
   await page.tap('#settings'); await sleep(100);
   check('Settings opens from the welcome screen', await visible(page) === 'setup');
+  check('the levels start closed', await page.$$eval('.level', els => els.length === 3 && els.every(el => !el.open)));
+  check('the next place is suggested, on its level too', await page.$$eval('.next', els => els.length === 2 && els.every(el => el.closest('.level').querySelector('[value=henhouse]'))));
+  const tapLanguage = value => page.tap(`[name=language][value=${value}]`);
+  const setupShows = () => page.evaluate(() => ['levels', 'own-letters', 'bangla'].filter(id => !document.getElementById(id).hidden).join() + (document.querySelector('#setup .voice-only').hidden ? '' : ',voice'));
+  await tapLanguage('bangla');
+  check('Bangla shows only its own place, without voice answers', await setupShows() === 'bangla' && await page.evaluate(() => set.chapter) === 'bangla', await setupShows());
+  await tapLanguage('english');
+  check('English brings the levels back and keeps the record', await setupShows() === 'levels,own-letters,voice' && await page.evaluate(() => set.chapter === 'henhouse' && data.record.a.yes > 0), await setupShows());
   const choose = (name, value) => page.select(`#setup [name=${name}]`, value);
   const press = async ms => { await take(page); await touch(page, 'touchStart', [await centre(page, await page.evaluate(() => round.dots[0]))]); await sleep(ms); const held = (await take(page)).log; await touch(page, 'touchEnd', []); await sleep(50); return { held, after: (await take(page)).log }; };
   await page.evaluate(() => { window.longest = 0; });
@@ -209,13 +230,31 @@ const spy = () => {
     await page.evaluate(() => { document.getElementById('summary').hidden = true; document.getElementById('practice').hidden = false; });
     const fits = await page.evaluate(() => { const s = document.getElementById('strip').getBoundingClientRect(), c = document.getElementById('carton').getBoundingClientRect(); return { bottom: s.bottom, carton: c.height, h: innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }; });
     const still = await page.evaluate(() => {
-      const L = LETTERS, all = [...Object.values(STORY).filter(Array.isArray), ...Object.values(STORY.welcome), ...Object.values(STORY.reveal)];
-      for (const l in L) { all.push(STORY.yes(l), STORY.tell(l, L[l]), STORY.introduce(l, L[l]), STORY.hatch(L[l].length), STORY.found(L[l].length), STORY.heard(l)); const g = growsFrom(l); if (g) all.push(STORY.link(l, g.base, g.cup), STORY.tellNew(g.cup)); }
+      const text = l => typeof l === 'string' ? l : l[1];
+      const all = [];
+      for (const T of [STORY, BANGLA_STORY]) all.push(...Object.values(T).filter(Array.isArray), ...Object.values(T.welcome), ...Object.values(T.reveal));
+      for (const sign in SIGNS) { // every sign's lines, and the Farmer's hints, in English; Bangla signs in Bangla too
+        for (const T of kindOf(sign) === 'bangla' ? [STORY, BANGLA_STORY] : [STORY]) {
+          const dots = SIGNS[sign], twin = twinOf(sign), g = growsFrom(sign);
+          all.push(T.yes(sign), T.tell(sign, dots), T.dots(dots), T.introduce(sign, dots), T.hiding(dots), T.make(sign), T.made(sign));
+          if (g) all.push(T.link(sign, g.base, g.cup));
+          if (twin) all.push(T.farmerTwin(sign, twin), T.farmerTwinHidden);
+        }
+      }
+      for (const T of [STORY, BANGLA_STORY]) {
+        all.push(T.farmerMissed([1, 2, 3, 4, 5, 6]), T.farmerMissed([3]), T.farmerMissedHidden, T.farmerName, T.leftFirst,
+          T.farmerMake([1, 2, 3, 4, 5, 6], []), T.farmerMake([1], [2, 3, 4, 5, 6]), T.farmerMake([], [4]),
+          T.makeExtra(5), T.makeMissing(5), T.chickIn(6), T.chickOut(6), T.hiding([1, 2, 3, 4, 5, 6]));
+      }
+      for (const l of ['number', 'with']) all.push(STORY.heard(l));
       const cap = document.getElementById('caption'), ans = document.getElementById('answer'), q = document.getElementById('question'), c = document.getElementById('carton');
+      const verb = document.getElementById('verb');
       const heights = new Set(), cut = [];
       for (const hide of [false, true]) { document.getElementById('peek').hidden = !hide; document.getElementById('hint').hidden = hide;
-        for (const t of ['m', 'cup 3', '•••']) { ans.textContent = t; if (q.scrollWidth > q.clientWidth) cut.push('question ' + t);
-          for (const line of all) { cap.textContent = line[1]; heights.add(c.getBoundingClientRect().height); if (cap.scrollHeight > cap.clientHeight + 1) cut.push(line[1]); } } }
+        for (const line of all) { cap.textContent = text(line); heights.add(c.getBoundingClientRect().height); if (cap.scrollHeight > cap.clientHeight + 1) cut.push(text(line)); } }
+      for (const v of ['did they say', 'can they make']) for (const t of ['m', 'cup 3', '•••', 'number', 'with']) {
+        verb.textContent = v; ans.textContent = t; if (q.scrollWidth > q.clientWidth) cut.push(`question ${v} ${t}`);
+      }
       return { heights: [...heights], cut: [...new Set(cut)] };
     });
     check(`cups never move ${w}x${h}`, still.heights.length === 1, JSON.stringify(still.heights));
@@ -279,12 +318,18 @@ const spy = () => {
   check('no rule of the Henhouse is said for typed letters', !r.spoken.some(s => s.includes('top four')), JSON.stringify(r.spoken));
   for (let i = 0; i < 8; i++) { own.push(await text(page, '#answer')); await hold(page, 'yes'); await sleep(1600); }
   check('every letter of a name is named, then asked for, and nothing else', [own.slice(0, 4), own.slice(4)].every(l => l.sort().join('') === 'aimn') && await visible(page) === 'summary', own.join());
+  await page.tap('#more'); await page.tap('#setup-done'); await page.tap('#practise'); await sleep(600);
+  for (let i = 0; i < 4; i++) { await hold(page, 'yes'); await sleep(1600); }
+  await sleep(600);
+  const making = await page.evaluate(() => round?.make && 'mina'.includes(round.sign) && data.record[round.sign].yes > 0);
+  check('a later session ends by making a letter the child knows', making, await text(page, '#question'));
+  if (making) { await makeIt(page); check('then bedtime', await visible(page) === 'summary', await visible(page)); }
   await page.reload();
   check('typed letters are remembered', await page.$eval('#letters', el => el.value) === 'Mina');
 
   // ---------- Barn ----------
   page = await open(true);
-  await page.tap('#start'); await page.tap('#wiggle-yes'); await page.tap('[value=barn]'); await page.tap('#setup-done'); await page.tap('#practise'); await sleep(700);
+  await page.tap('#start'); await page.tap('#wiggle-yes'); await pick(page, 'barn'); await page.tap('#setup-done'); await page.tap('#practise'); await sleep(700);
   r = await take(page);
   check("Barn's first visit doesn't spoil the rule", r.spoken.includes('Welcome to the Barn!') && !r.spoken.some(s => s.includes('always sits')), JSON.stringify(r.spoken));
   await page.evaluate(() => { for (const n of [1, 2, 3, 4, 5, 6]) enterCup(n); enterCup(null); }); await sleep(500);
@@ -293,9 +338,9 @@ const spy = () => {
   // ---------- Each place has its own look, and the cups stay put ----------
   const looks = [], popups = [];
   page.on('dialog', d => { popups.push(d.message()); d.dismiss(); });
-  for (const place of ['henhouse', 'barn', 'yard']) {
+  for (const place of ['henhouse', 'barn', 'yard', 'words', 'numbers', 'shortcuts', 'bangla']) {
     await hold(page, 'bed'); await sleep(200); await page.tap('#more');
-    await page.tap(`[value=${place}]`); await page.screenshot({ path: OUT + `12-${place}-setup.png`, fullPage: true });
+    await pick(page, place); await page.screenshot({ path: OUT + `12-${place}-setup.png`, fullPage: true });
     await page.tap('#setup-done'); await page.screenshot({ path: OUT + `12-${place}-ready.png` });
     const scene = await page.$eval('#place', el => el.innerHTML);
     await page.tap('#practise'); await sleep(700); await page.screenshot({ path: OUT + `12-${place}.png` });
@@ -303,7 +348,7 @@ const spy = () => {
   }
   const kinds = key => new Set(looks.map(l => l[key])).size;
   check('lifting the finger after Finish never taps Reset progress', popups.length === 0, popups.join());
-  check('each place has its own scene and colours', kinds('scene') === 3 && kinds('carton') === 3);
+  check('each place has its own scene and colours', kinds('scene') === 7 && kinds('carton') === 7);
   check('the cups are the same size in every place', kinds('cups') === 1);
 
   // ---------- Voice answers ----------
@@ -332,7 +377,7 @@ const spy = () => {
   await speak(`It's the letter ${say1.toUpperCase()}.`); await sleep(700); r = await take(page);
   check('the right letter hatches the chicks', r.spoken.some(s => s.startsWith('Yes!')) && await farm() === LET[say1].length, JSON.stringify(r.spoken));
   await sleep(900);
-  await page.evaluate(() => { play({ dots: LETTERS.k, answer: 'cup 3', ask: STORY.askNew, tell: STORY.tellNew(3), reveal: [STORY.reveal[3]] }); }); await sleep(100);
+  await page.evaluate(() => { play({ dots: LETTERS.k, answer: 'cup 3', hear: '3', ask: STORY.askNew, tell: [STORY.tellNew(3)], reveal: [STORY.reveal[3]] }); }); await sleep(100);
   const had = await farm();
   await speak('cup three'); await sleep(500);
   check('a cup number works in a challenge', await farm() === had + 2, await farm());

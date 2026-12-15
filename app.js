@@ -8,6 +8,8 @@ const KEY = 'braille-coop'; // github.io sites share one localStorage, so the na
 const fresh = () => ({
   farm: 0,
   record: {},
+  spelled: false, // a whole Words session was played
+  notes: { cups: {}, twins: {} }, // for the teacher: cups felt late, and twins the phone heard
   set: {
     ready: false, mode: 'buzz', chapter: 'henhouse', letters: '', hide: false, quiet: false, mute: false, voice: false,
     pattern: 'entry', gap: '100',
@@ -16,7 +18,7 @@ const fresh = () => ({
 
 const CHOICES = {
   mode: ['buzz', 'sound'],
-  chapter: Object.keys(CHAPTERS),
+  chapter: PLACES,
   pattern: ['continuous', 'entry', 'pulse'],
   gap: ['50', '100', '150'],
 };
@@ -27,9 +29,17 @@ function load() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable: start again */ }
   if (Number.isFinite(saved?.farm)) start.farm = saved.farm;
-  for (const letter in LETTERS) {
-    const { yes, streak } = saved?.record?.[letter] ?? {};
-    if (Number.isFinite(yes) && Number.isFinite(streak)) start.record[letter] = { yes, streak };
+  start.spelled = saved?.spelled === true;
+  for (const sign in SIGNS) {
+    const { yes, streak } = saved?.record?.[sign] ?? {};
+    if (Number.isFinite(yes) && Number.isFinite(streak)) start.record[sign] = { yes, streak };
+  }
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    if (Number.isFinite(saved?.notes?.cups?.[n])) start.notes.cups[n] = saved.notes.cups[n];
+  }
+  for (const pair in saved?.notes?.twins ?? {}) {
+    const [a, b] = pair.split(' ');
+    if (Object.hasOwn(SIGNS, a) && twinOf(a) === b && Number.isFinite(saved.notes.twins[pair])) start.notes.twins[pair] = saved.notes.twins[pair];
   }
   for (const key in start.set) {
     const value = saved?.set?.[key];
@@ -52,16 +62,19 @@ if (LAPTOP) set.mode = 'sound';
 
 // ---------- Pictures ----------
 
+
 document.body.insertAdjacentHTML('afterbegin', Art.CLIPS);
 for (const el of document.querySelectorAll('[data-art]')) el.insertAdjacentHTML('beforeend', Art.picture(el.dataset.art));
 
 // ---------- Speech ----------
 
 const synth = window.speechSynthesis;
+synth?.getVoices(); // the first call starts loading the voice list
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 let talk = 0;        // goes up when talking is cut off, so the rest of the lines are dropped
 let endLine = null;
 let utterance;       // kept here because Chrome drops the events of garbage-collected utterances
+let lines = STORY;   // the words the Farmer's story uses: BANGLA_STORY when a Bangla voice reads them
 
 function hush() {
   stopListening();
@@ -73,12 +86,12 @@ function hush() {
 }
 
 // Says the lines one by one. Resolves when they end, are skipped, or had time to be read.
-async function say(...lines) {
+async function say(...spoken) {
   const cut = hush();
   const mine = talk;
-  $('caption').textContent = lines[0][1];
+  $('caption').textContent = spoken[0][1];
   if (cut) await wait(60); // Chrome on Android drops speech queued right after a cancel
-  for (const line of lines) {
+  for (const line of spoken) {
     if (talk !== mine) return;
     if (CALLS[line[0]]) {
       playNotes(CALLS[line[0]]);
@@ -91,9 +104,11 @@ async function say(...lines) {
 
 // Windows starts with a man's voice, which is wrong for Mother Hen. Where no name matches, she keeps the phone's own voice.
 const henVoice = () => synth.getVoices().find(v => v.localService && v.lang.startsWith('en') && /zira|jenny|aria|samantha|karen|female/i.test(v.name));
+const bnVoice = () => synth?.getVoices().find(v => v.lang.startsWith('bn')) ?? null;
 
 function sayLine([voice, words]) {
   $('caption').textContent = words;
+  setCaptionLive(); // a spoken line is read by speech, so the caption stays quiet for screen readers
   return new Promise(resolve => {
     const readTime = 1000 + 60 * words.length;
     let timer;
@@ -106,8 +121,9 @@ function sayLine([voice, words]) {
     if (set.mute || !synth) return finishIn(readTime);
 
     finishIn(3000 + 150 * words.length); // Chrome sometimes never fires onend
-    utterance = Object.assign(new SpeechSynthesisUtterance(words), VOICES[voice], { lang: 'en-US', volume: set.quiet ? 0.6 : 1 });
+    utterance = Object.assign(new SpeechSynthesisUtterance(words), { lang: 'en-US' }, VOICES[voice], { volume: set.quiet ? 0.6 : 1 });
     if (voice === 'hen') utterance.voice = henVoice() ?? null;
+    if (voice === 'bangla') utterance.voice = bnVoice();
     utterance.onend = finish;
     utterance.onerror = () => { if (endLine === finish) finishIn(readTime); }; // no voice: leave time to read
     synth.speak(utterance);
@@ -145,16 +161,18 @@ function listen() {
   mine.onresult = e => {
     if (ear !== mine) return;
     const heard = heardIn([...e.results[0]].map(guess => guess.transcript));
-    if (heard !== round.answer.at(-1)) return say(heard ? STORY.heard(heard) : STORY.unheard); // the answer is 'k' or 'cup 3'
-    hush();
-    round.answered();
+    if (round.hear && heard === round.hear) {
+      hush();
+      return round.answered();
+    }
+    return heard ? heardOther(heard) : say(lines.unheard);
   };
   mine.onerror = e => {
     if (ear !== mine || e.error === 'no-speech' || e.error === 'aborted') return; // onend follows
     setVoice(false); // no permission, no internet or no microphone
-    say(STORY.noEar);
+    say(lines.noEar);
   };
-  mine.onend = () => { if (ear === mine) say(STORY.unheard); };
+  mine.onend = () => { if (ear === mine) say(lines.unheard); };
   mine.start();
 }
 
@@ -244,6 +262,9 @@ const carton = $('carton');
 const cups = [1, 2, 3, 4, 5, 6].map(n => {
   const el = document.createElement('div');
   el.innerHTML = `<span class="egg"></span><span class="number">${n}</span>`;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', `Cup ${n}`);
+  el.tabIndex = -1; // reached by touch or by a screen reader's own gestures, not by Tab
   carton.append(el);
   return el;
 });
@@ -251,29 +272,34 @@ const cups = [1, 2, 3, 4, 5, 6].map(n => {
 const tracker = createTracker();
 let round = null; // the letter being felt; null while the story is talking between letters
 let cup = null;   // the cup the finger is in
+let press = null; // where a finger or key went down, while it has not slid to another cup
 let sideways = false;
+
+// In a make round a cup holds a chick the child built; otherwise it holds the sign's dots.
+const holds = n => round.make ? round.built.has(n) : round.dots.includes(n);
 
 function enterCup(next) {
   if (next === cup) return;
   const last = cup;
   cup = next;
+  press = null;
   stopCue();
   cups.forEach((el, i) => el.classList.toggle('here', i + 1 === cup));
   if (!cup || !round) return;
 
   if (round.hushable) { hush(); round.hushable = false; } // no talking while the child explores
   if (round.letter) meet(round.letter);
-  if (!round.dots.includes(cup)) return tap();
+  if (!holds(cup)) return tap();
 
   // Break the buzz between two chicks side by side, so they don't feel like one.
-  if (round.dots.includes(last)) cueTimer = setTimeout(startCue, +set.gap);
+  if (holds(last)) cueTimer = setTimeout(startCue, +set.gap);
   else startCue();
 
-  if (round.found.size === round.dots.length) return;
+  if (round.make || round.found.size === round.dots.length) return;
   round.found.add(cup);
   if (round.found.size === round.dots.length) {
     foundSound();
-    say(STORY.found(round.dots.length), round.ask);
+    say(lines.found(round.dots.length), round.ask);
   }
 }
 
@@ -282,18 +308,46 @@ function letGo() {
   enterCup(null);
 }
 
+// A quick tap (under 400 ms, no slide) in a make round puts a chick in or takes it out. Returns the cup
+// to toggle, or null. Read before the finger leaves, as leaving clears the cup.
+function tapped() {
+  const quick = round?.make && press?.cup === cup && performance.now() - press.at < 400;
+  press = null;
+  return quick ? cup : null;
+}
+
 function onTouch(e) {
   if (sideways) return;
   // Hit-test by position: the browser keeps sending a touch to the element where it started.
   const box = carton.getBoundingClientRect();
   if (tracker.move(e.pointerId, e.clientX, e.clientY, e.timeStamp)) {
-    enterCup(cupAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height));
+    const next = cupAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height);
+    enterCup(next);
+    if (e.type === 'pointerdown') press = next && { cup: next, at: performance.now() };
   }
 }
 function onLift(e) {
-  if (e.type === 'pointerup' && e.pointerType === 'mouse') return; // a mouse still hovers after a click
-  if (tracker.up(e.pointerId)) enterCup(null);
+  if (e.type === 'pointerup' && e.pointerType === 'mouse') { // a mouse still hovers after a click
+    const n = tapped();
+    if (n) toggle(n);
+    return;
+  }
+  if (!tracker.up(e.pointerId)) return;
+  const n = e.type === 'pointerup' ? tapped() : null;
+  enterCup(null); // first, so the cue for a chick isn't cut off by the stop
+  if (n) toggle(n);
 }
+
+// A screen reader's activation of a cup has no pointer, so its click has detail 0. Touches and mouse
+// clicks are handled by their pointer events, so they are skipped here.
+carton.addEventListener('click', e => {
+  const el = e.target.closest('#carton > div');
+  if (!el || e.detail) return;
+  const n = cups.indexOf(el) + 1;
+  if (round?.make) return toggle(n);
+  enterCup(n);
+  setTimeout(() => { if (cup === n) enterCup(null); }, 600);
+});
 carton.addEventListener('pointerdown', onTouch);
 carton.addEventListener('pointermove', onTouch);
 for (const type of ['pointerup', 'pointercancel', 'pointerleave']) carton.addEventListener(type, onLift);
@@ -316,12 +370,14 @@ if (LAB) { // shows what the phone really sends, such as a cancel in the middle 
 
 function draw() {
   cups.forEach((el, i) => {
-    const full = !set.hide && round.dots.includes(i + 1);
+    const full = !set.hide && holds(i + 1);
     el.firstChild.innerHTML = full ? Art.cup(i + 1, set.chapter) : '';
     el.classList.toggle('empty', !full);
   });
   carton.classList.remove('hatched');
+  $('verb').textContent = round.make ? 'can they make' : 'did they say';
   peek(false);
+  setReply();
   showFarm();
 }
 
@@ -352,14 +408,65 @@ function act(what) {
     return;
   }
   if (!round) return;
-  if (what === 'yes') return round.answered();
-  if (what === 'voice') return Ear && listen();
+  if (what === 'yes') return round.make ? checkMake() : round.answered();
+  if (what === 'voice') return round.hear && Ear && listen(); // a round the phone can't hear has no Speak
+  if (round.make && what === 'again') return makeAgain();
   round.helped = true;
   round.hushable = false;
   if (round.letter) { meet(round.letter).streak = 0; save(); }
-  if (what === 'tell') return say(round.tell);
+  if (what === 'tell') return say(...round.tell);
+  againStuck();
+}
+
+// Why the child got stuck: the cups not felt yet, or the twin. The child hears the first line, and the
+// Farmer's hint follows once it ends. Hide mode names no cup or letter.
+function stuckReason(heard) {
+  const missed = round.dots.filter(n => !round.found.has(n));
+  const twin = round.sign && twinOf(round.sign);
+  if (missed.length && missed.length < round.dots.length) {
+    return { missed, child: lines.hiding(missed), farmer: set.hide ? lines.farmerMissedHidden : lines.farmerMissed(missed) };
+  }
+  if (!missed.length && twin && (!heard || heard === twin)) {
+    return { child: lines.leftFirst, farmer: set.hide ? lines.farmerTwinHidden : lines.farmerTwin(round.sign, twin) };
+  }
+  return { child: lines.again, farmer: missed.length ? null : lines.farmerName };
+}
+
+// Counts for the teacher's note: cups missed, and twins the phone heard in place of the sign.
+function countStuck(why, heard) {
+  for (const n of why.missed ?? []) data.notes.cups[n] = (data.notes.cups[n] ?? 0) + 1;
+  if (heard && round.sign && heard === twinOf(round.sign)) {
+    const pair = [round.sign, heard].sort().join(' ');
+    data.notes.twins[pair] = (data.notes.twins[pair] ?? 0) + 1;
+  }
+  save();
+}
+
+function againStuck() {
+  const why = stuckReason(null);
+  countStuck(why, null);
   round.found.clear();
-  say(STORY.again);
+  hintAfter(say(why.child), why.child[1], () => why.farmer);
+}
+
+// The phone heard another sign: the child hears that, and the Farmer's hint follows.
+function heardOther(heard) {
+  const why = stuckReason(heard);
+  countStuck(why, heard);
+  const what = /^\d$/.test(heard) && set.chapter !== 'numbers' ? `cup ${heard}` : nameOf(heard); // a digit is a cup, outside Numbers
+  const line = lines.heard(what);
+  hintAfter(say(line), line[1], () => why.farmer);
+}
+
+// The Farmer's hint shows in the caption once the child's line has ended. It is never spoken, and it
+// waits for nothing newer: the round must still be on and the caption must still show the last line.
+async function hintAfter(spoken, last, hint) {
+  const mine = round;
+  await spoken;
+  const text = mine && round === mine && $('caption').textContent === last && hint();
+  if (!text) return;
+  $('caption').setAttribute('aria-live', 'off');
+  $('caption').textContent = text;
 }
 
 const HOLD = 500; // must match the fill time in style.css
@@ -396,12 +503,21 @@ $('strip').addEventListener('mousedown', e => { if (e.target.matches('button')) 
 const KEYS = { y: 'yes', enter: 'yes', a: 'again', t: 'tell', v: 'voice' };
 addEventListener('keydown', e => {
   if ($('practice').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select')) return;
-  if (/^[1-6]$/.test(e.key)) return enterCup(+e.key);
+  if (/^[1-6]$/.test(e.key)) {
+    enterCup(+e.key);
+    press = { cup: +e.key, at: performance.now() }; // a key pressed and released quickly is a tap
+    return;
+  }
   const what = KEYS[e.key.toLowerCase()];
   if (!what || (e.key === 'Enter' && e.target.matches('button'))) return; // the button handles its own Enter
   act(what);
 });
-addEventListener('keyup', e => { if (+e.key === cup) enterCup(null); });
+addEventListener('keyup', e => {
+  if (+e.key !== cup) return;
+  const n = tapped();
+  enterCup(null);
+  if (n) toggle(n);
+});
 
 // ---------- Story and progress ----------
 
@@ -414,6 +530,7 @@ function meet(letter) {
 }
 
 let session = 0; // goes up when a session starts or ends, so an old one knows to stop
+let tally = {};  // Yes answers per sign in this session: the make round practises the most-said one
 
 // Plays one carton until the Farmer says Yes or the phone hears the answer. Returns false if the session ended meanwhile.
 async function play(next, ...intro) {
@@ -422,9 +539,11 @@ async function play(next, ...intro) {
   round = { found: new Set(), hushable: intro.length === 0, ...next };
   enterCup(null);
   draw();
-  say(...intro, STORY.start);
+  // A make round starts with its own intro, and the Farmer's list of what is missing follows it.
+  const told = say(...intro, ...(round.make ? [] : [lines.start]));
+  if (round.make) hintAfter(told, intro.at(-1)[1], makeHint);
   await new Promise(resolve => { round.answered = resolve; });
-  const { letter, helped, reveal = [STORY.yes(letter)] } = round;
+  const { letter, helped, reveal = [lines.yes(letter)], sign } = round;
   const n = round.dots.length;
   round = null;
   enterCup(null);
@@ -434,6 +553,7 @@ async function play(next, ...intro) {
     entry.yes++;
     entry.streak = helped ? 0 : entry.streak + 1;
   }
+  if (sign) tally[sign] = (tally[sign] ?? 0) + 1;
   data.farm += n;
   save();
   hush();
@@ -442,35 +562,88 @@ async function play(next, ...intro) {
   showFarm();
   await wait(800);
   if (session !== mine) return false;
-  await say(...reveal, STORY.hatch(n));
+  await say(...reveal, lines.hatch(n));
   return session === mine;
 }
 
-const feelLetter = letter => ({
-  letter, dots: LETTERS[letter], answer: letter, ask: STORY.ask, tell: STORY.tell(letter, LETTERS[letter]),
+// Everything a sign needs to be felt: its dots, its name, and the line that says the dots.
+const feelLetter = sign => ({
+  letter: sign, sign, dots: SIGNS[sign], answer: sign, ask: lines.ask(sign),
+  tell: [lines.tell(sign, SIGNS[sign]), lines.dots(SIGNS[sign])],
+  hear: SOUNDS_LIKE[sign] ? sign : null, // the phone can only hear letters and digits
 });
 
-// A new letter: the child feels it, then hears its name and repeats it. Repeating isn't knowing, so
-// this Yes stays out of the record.
-async function introduce(letter, ...intro) {
+// A new sign: the child feels it, then hears its name and repeats it. Repeating isn't knowing, so
+// this Yes stays out of the record. A number also shows its letter.
+async function introduce(sign, ...intro) {
+  const reveal = [lines.yes(sign), ...(kindOf(sign) === 'number' ? [lines.wasLetter(sign)] : [])];
   const done = await play({
-    ...feelLetter(letter), letter: null, ask: STORY.introduce(letter, LETTERS[letter]), reveal: [STORY.yes(letter)],
+    ...feelLetter(sign), letter: null, ask: lines.introduce(sign, SIGNS[sign]), reveal,
   }, ...intro);
-  if (done) meet(letter);
+  if (done) meet(sign);
   return done;
 }
 
 // A letter the child has met gains one cup, and the child finds which.
 async function playChallenge(letter, ...intro) {
   const { base, cup: added } = growsFrom(letter);
-  const first = data.record[base] ? play(feelLetter(base), ...intro, STORY.challenge) : introduce(base, ...intro);
+  const first = data.record[base] ? play(feelLetter(base), ...intro, lines.challenge) : introduce(base, ...intro);
   if (!await first) return false;
   const done = await play({
-    dots: LETTERS[letter], answer: `cup ${added}`, ask: STORY.askNew, tell: STORY.tellNew(added),
-    reveal: [STORY.reveal[added], STORY.link(letter, base, added)],
-  }, STORY.changed);
+    dots: SIGNS[letter], answer: `cup ${added}`, hear: String(added), ask: lines.askNew, tell: [lines.tellNew(added)],
+    reveal: [lines.reveal[added], lines.link(letter, base, added)],
+  }, lines.changed);
   if (done) meet(letter); // met, but the Farmer hasn't said Yes to the letter itself
   return done;
+}
+
+// ---------- The make round: the child tucks the chicks in by making the sign with the carton ----------
+
+// What the carton still needs, for the Farmer. Not in hide mode, as it names cups.
+const makeHint = () => set.hide ? '' : lines.farmerMake(
+  round.dots.filter(n => !round.built.has(n)), [...round.built].filter(n => !round.dots.includes(n)));
+
+// Check: the carton must match the sign. A near miss says what is wrong, never "wrong".
+function checkMake() {
+  const { dots, built, sign } = round;
+  const missing = dots.filter(n => !built.has(n));
+  const extra = [...built].filter(n => !dots.includes(n));
+  if (!missing.length && !extra.length) return round.answered();
+  const twin = SIGNS[twinOf(sign)] ?? [];
+  const isTwin = twin.length === built.size && twin.every(n => built.has(n));
+  const line = !built.size ? lines.makeHow
+    : isTwin ? lines.leftFirst
+      : extra.length ? lines.makeExtra(extra.length) : lines.makeMissing(missing.length);
+  hintAfter(say(line), line[1], makeHint);
+}
+
+// Again: the carton is empty, and the child starts again. Records and notes are not touched.
+function makeAgain() {
+  round.built.clear();
+  draw();
+  hintAfter(say(lines.make(round.sign), lines.makeHow), lines.makeHow[1], makeHint);
+}
+
+// A chick goes in an empty cup, or out of a full one. The line that follows can be cut off by exploring.
+function toggle(n) {
+  const on = !round.built.has(n);
+  if (on) round.built.add(n);
+  else round.built.delete(n);
+  round.hushable = true;
+  draw();
+  if (on) {
+    if (set.mode === 'sound') cheep(true);
+    else navigator.vibrate?.(300);
+  }
+  const line = on ? lines.chickIn(n) : lines.chickOut(n);
+  hintAfter(say(line), line[1], makeHint);
+}
+
+// The last round of a session, unless it was ended with Finish.
+function makeRound(sign) {
+  return play({
+    ...feelLetter(sign), letter: null, make: true, built: new Set(), hear: null, reveal: [lines.made(sign)],
+  }, lines.make(sign), lines.makeHow);
 }
 
 async function practise() {
@@ -489,8 +662,12 @@ async function practise() {
 
   const { chapter } = set;
   const own = lettersIn(set.letters); // typed by the Farmer; they replace the place's letters
+  // Bangla is said in Bangla only with a Bangla voice to say it; typed letters are always English.
+  lines = chapter === 'bangla' && !own.length && bnVoice() ? BANGLA_STORY : STORY;
+  tally = {};
+  const words = chapter === 'words' && !own.length; // spelled, not felt one sign at a time
   // Typed letters get the two extra rounds that the Henhouse spends on k, so a four-letter name fits.
-  const plan = own.length ? planSession(own, data.record, 7) : planSession(CHAPTERS[chapter], data.record);
+  const plan = words ? [] : own.length ? planSession(own, data.record, 7) : planSession(CHAPTERS[chapter], data.record);
   // New Barn and Yard letters are taught as a change to another letter. Typed ones only if the child
   // knows that other letter, so a name isn't taught through letters that aren't in it.
   const isChange = letter => {
@@ -499,24 +676,57 @@ async function practise() {
   };
   const firstLesson = Object.keys(data.record).length === 0;
   // With new letters today, the child should find the rule before hearing it. No rule fits typed letters.
-  let intro = own.length ? [] : [plan.some(isChange) ? STORY.welcome[chapter] : STORY[chapter]];
-  if (firstLesson) intro.push(STORY.firstLesson);
+  const welcome = lines.welcome[chapter];
+  let intro = own.length ? [] : [plan.some(isChange) && welcome ? welcome : lines[chapter]];
+  if (firstLesson) intro.push(lines.firstLesson);
 
-  const introduced = []; // asked for by name once the others are done
-  for (const letter of plan) {
-    let next;
-    if (isChange(letter)) next = playChallenge(letter, ...intro);
-    else if (data.record[letter]) next = play(feelLetter(letter), ...intro);
-    else {
-      next = introduce(letter, ...intro);
-      introduced.push(letter);
+  if (words) {
+    if (!await practiseWords(mine, intro)) return;
+    data.spelled = true;
+    save();
+  } else {
+    // Numbers start with the number sign, the first time the child meets numbers.
+    if (chapter === 'numbers' && !own.length && !Object.keys(NUMBERS).some(n => data.record[n])) {
+      if (!await play({ dots: NUMBER_SIGN, answer: 'number', hear: null, ask: lines.numberSign, tell: [lines.numberSign], reveal: [lines.numberSignYes] }, ...intro)) return;
+      intro = [];
     }
-    if (!await next) return;
-    intro = [];
+    const introduced = []; // asked for by name once the others are done
+    for (const letter of plan) {
+      let next;
+      if (isChange(letter)) next = playChallenge(letter, ...intro);
+      else if (data.record[letter]) next = play(feelLetter(letter), ...intro);
+      else {
+        next = introduce(letter, ...intro);
+        introduced.push(letter);
+      }
+      if (!await next) return;
+      intro = [];
+    }
+    for (const letter of planSession(introduced, data.record)) if (!await play(feelLetter(letter))) return;
+    if (!own.length && chapter === 'henhouse' && data.record.a?.yes && !await playChallenge('k')) return;
   }
-  for (const letter of planSession(introduced, data.record)) if (!await play(feelLetter(letter))) return;
-  if (!own.length && chapter === 'henhouse' && data.record.a?.yes && !await playChallenge('k')) return;
+  const sign = firstLesson ? null : signToMake(tally, data.record);
+  if (sign && !await makeRound(sign)) return;
   bedtime();
+}
+
+// Words: each word is felt letter by letter, then the Farmer spells it and the child guesses it.
+async function practiseWords(mine, intro) {
+  for (const word of nextWords(WORDS, data.record)) {
+    for (const [i, letter] of [...word].entries()) {
+      const lead = i === 0 ? [...intro, lines.newWord(word)] : [];
+      intro = [];
+      const done = data.record[letter] ? await play(feelLetter(letter), ...lead) : await introduce(letter, ...lead);
+      if (!done) return false;
+    }
+    await say(lines.spell(word));
+    if (session !== mine) return false;
+    await wait(2500); // time to guess
+    if (session !== mine) return false;
+    await say(lines.spelled(word));
+    if (session !== mine) return false;
+  }
+  return true;
 }
 
 // The screen must not switch off while a child is thinking. The browser lets go of the lock
@@ -538,19 +748,35 @@ function bedtime() {
   awake?.release();
   showRecord();
   lullaby();
-  say(STORY.bedtime, ...(LAPTOP ? [] : [STORY.resume]));
+  say(lines.bedtime, ...(LAPTOP ? [] : [lines.resume]));
+  lines = STORY; // the goodnight is queued; the rest of the talk is English again
 }
 
 function showRecord() {
   $('farm-total').textContent = STORY.farm(data.farm);
-  const met = Object.keys(LETTERS).filter(letter => data.record[letter]);
-  $('record').replaceChildren(...met.map(letter => {
+  const met = Object.values(CHAPTERS).flat().filter(sign => data.record[sign]);
+  $('record').replaceChildren(...met.map(sign => {
     const row = document.createElement('tr');
-    row.innerHTML = `<th scope="row">${letter}</th><td><span class="cell" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(n => `<i class="${LETTERS[letter].includes(n) ? 'on' : ''}"></i>`).join('')}</span>${LETTERS[letter].join(', ')}</td><td>${levelOf(data.record[letter])}</td>`;
+    const lang = kindOf(sign) === 'bangla' ? ' lang="bn"' : '';
+    row.innerHTML = `<th scope="row"${lang}>${sign}</th><td><span class="cell" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(n => `<i class="${SIGNS[sign].includes(n) ? 'on' : ''}"></i>`).join('')}</span>${SIGNS[sign].join(', ')}</td><td>${levelOf(data.record[sign])}</td>`;
     return row;
   }));
+  const hasRecord = met.length > 0;
+  $('teacher').hidden = !hasRecord;
+  $('note-text').textContent = hasRecord ? teacherNote(data.record, data.notes) : '';
   show('summary');
 }
+
+// The teacher's note goes out by the share sheet where there is one, else it is copied. Cancelling
+// the share sheet is not an error.
+const shareNote = $('share-note');
+shareNote.hidden = !(navigator.share || navigator.clipboard);
+shareNote.textContent = navigator.share ? 'Share the note' : 'Copy the note';
+shareNote.onclick = () => {
+  const text = $('note-text').textContent;
+  if (navigator.share) return navigator.share({ title: 'Braille Coop practice note', text }).catch(() => {});
+  navigator.clipboard.writeText(text).then(() => { shareNote.textContent = 'Copied'; }, () => {});
+};
 
 // ---------- Screens ----------
 
@@ -627,24 +853,42 @@ $('reset').onclick = () => {
   if (!confirm('Clear the farm and the practice record? This cannot be undone.')) return;
   data.farm = 0;
   data.record = {};
+  data.spelled = false;
+  data.notes = fresh().notes;
   save();
   showRecord();
 };
 
 // Every input named after a setting shows it and saves it.
 const inputs = [...document.querySelectorAll('[name]')].filter(el => el.name in set);
+const NEXT = '<span class="next">Try this next</span> ';
+const languages = [...document.querySelectorAll('[name="language"]')];
 function showSettings() {
   for (const el of inputs) {
     if (el.type === 'checkbox') el.checked = set[el.name];
     else if (el.type === 'radio') el.checked = set[el.name] === el.value;
     else el.value = set[el.name];
   }
-  const voice = Boolean(Ear && set.voice);
-  $('voice').setAttribute('aria-checked', voice);
-  $('reply').dataset.act = voice ? 'voice' : 'yes';
-  $('reply-name').textContent = voice ? 'Speak' : 'Yes!';
+  const bangla = set.chapter === 'bangla';
+  for (const el of languages) el.checked = (el.value === 'bangla') === bangla;
+  $('levels').hidden = $('own-letters').hidden = bangla;
+  $('bangla').hidden = !bangla;
+  for (const el of document.querySelectorAll('.voice-only')) el.hidden = !Ear || bangla; // the phone can't hear Bangla answers well
+  for (const el of document.querySelectorAll('.next')) el.remove();
+  const next = document.querySelector(`[data-place="${nextPlace(data.record, data.spelled)}"]`);
+  next?.querySelector('b').insertAdjacentHTML('beforebegin', NEXT);
+  next?.closest('.level').querySelector('summary b').insertAdjacentHTML('beforebegin', NEXT);
+  $('voice').setAttribute('aria-checked', Boolean(Ear && set.voice));
+  setReply();
 }
-for (const el of document.querySelectorAll('.voice-only')) el.hidden = !Ear;
+
+// The big button: Check in a make round; Speak when the voice can hear this round's answer; else Yes.
+function setReply() {
+  const speak = Boolean(Ear && set.voice) && (!round || round.hear);
+  const check = Boolean(round?.make);
+  $('reply').dataset.act = check ? 'yes' : speak ? 'voice' : 'yes';
+  $('reply-name').textContent = check ? 'Check' : speak ? 'Speak' : 'Yes!';
+}
 showSettings();
 for (const el of inputs) {
   el.addEventListener('change', () => {
@@ -652,6 +896,14 @@ for (const el of inputs) {
     set[el.name] = el.type === 'checkbox' ? el.checked : el.value;
     save();
     setCaptionLive();
+  });
+}
+for (const el of languages) {
+  el.addEventListener('change', () => {
+    set.chapter = el.value === 'bangla' ? 'bangla' : 'henhouse';
+    set.letters = ''; // typed letters are English and would replace the vowels
+    save();
+    showSettings();
   });
 }
 // With the app's voice off, a screen reader should read the story lines instead.
@@ -666,8 +918,8 @@ function onTurn() {
   sideways = landscape.matches;
   if ($('practice').hidden) return;
   letGo();
-  if (sideways) say(STORY.upright);
-  else if (round) say(STORY.start);
+  if (sideways) say(lines.upright);
+  else if (round) say(lines.start);
 }
 landscape.addEventListener('change', onTurn);
 sideways = landscape.matches;
@@ -677,7 +929,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return hush();
   if ($('practice').hidden) return;
   stayAwake();
-  if (round) say(STORY.start); // back from a call: tell the child where to begin
+  if (round) say(lines.start); // back from a call: tell the child where to begin
 });
 addEventListener('blur', letGo);
 

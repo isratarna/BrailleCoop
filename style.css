@@ -35,6 +35,18 @@ body {
   --frame: transparent; --step: var(--teal-deep); --step-ink: #fff;
   --edge: conic-gradient(from -45deg at 50% 100%, var(--carton) 90deg, #0000 0) 50% 0 / 18px 100%;
 }
+[data-chapter="words"] {
+  --carton: #a5d27f; --empty: #e4f3d0; --dash: #5f7f3a; --full: var(--yellow); --step: #a5d27f;
+}
+[data-chapter="numbers"] {
+  --carton: #ffa58a; --empty: #ffe0d5; --dash: #a85a3f; --full: #85503a; --full-ink: #fff; --frame: #fff; --step: #ffa58a;
+}
+[data-chapter="shortcuts"] {
+  --carton: var(--night); --empty: #2b717c; --empty-ink: #fff; --dash: #bfe3e7; --full: var(--coral); --step: var(--night); --step-ink: #fff;
+}
+[data-chapter="bangla"] {
+  --carton: #7cccd2; --empty: #d3f0ee; --dash: #2d7680; --full: var(--teal-deep); --full-ink: #fff; --step: var(--teal-deep); --step-ink: #fff;
+}
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -64,7 +76,7 @@ select { font-family: inherit; font-weight: 700; background: #fff; border-radius
 .main { background: var(--ink); color: #fff; min-height: 64px; font-size: 1.375rem; }
 :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 h1:focus-visible { outline: none; }
-section > button, .words > button, .sheet > button { display: block; width: 100%; margin: 0 0 .75rem; }
+section > button, #teacher > button, .words > button, .sheet > button { display: block; width: 100%; margin: 0 0 .75rem; }
 .row { display: flex; gap: .6rem; margin-bottom: 1rem; }
 .row > button { flex: 1; }
 
@@ -90,6 +102,25 @@ label:has([type="text"]) { flex-wrap: wrap; }
 .place[data-place="henhouse"] { background: var(--yellow); }
 .place[data-place="barn"] { background: #bd4a3f; color: #fff; }
 .place[data-place="yard"] { background: #a9e0e4; }
+.place[data-place="words"] { background: #cfe9ad; }
+.place[data-place="numbers"] { background: #ffc2ad; }
+.place[data-place="shortcuts"] { background: var(--night); color: #fff; }
+.place[data-place="bangla"] { background: #d3f0ee; }
+#setup .row label { flex: 1; margin: 0; }
+#setup .row label:has(:checked) { background: var(--yellow); }
+/* A level shows only its name until it is opened. The one with the chosen place has a border. */
+.level { margin-bottom: .9rem; }
+.level summary { display: flex; align-items: center; gap: 1rem; min-height: 96px; padding: .5rem 1.4rem .5rem 1rem; background: var(--butter); border: 6px solid transparent; border-radius: 32px; line-height: 1.25; cursor: pointer; list-style: none; }
+.level summary::-webkit-details-marker { display: none; }
+.level summary::after { content: ""; flex: none; width: 14px; height: 14px; margin-left: auto; border: solid var(--ink); border-width: 0 4px 4px 0; border-radius: 2px; transform: translateY(-4px) rotate(45deg); }
+.level[open] summary::after { transform: translateY(4px) rotate(225deg); }
+.level[open] summary { margin-bottom: .9rem; background: var(--yellow); }
+.level:has(:checked) summary { border-color: var(--ink); }
+.level summary > :first-child { flex: none; width: 72px; height: 72px; }
+.level b { display: block; font: 800 1.5rem/1.15 Gabarito, system-ui, sans-serif; }
+.next { display: block; width: fit-content; margin-bottom: .3rem; padding: .1rem .8rem; border-radius: 99px; background: var(--ink); color: #fff; font-size: 1rem; font-weight: 700; }
+.place:has(.next) { height: 204px; }
+[data-place="shortcuts"] .next { background: #fff; color: var(--ink); }
 /* The radio button is an egg. It hatches when its place is chosen. */
 .place input, .place .pick { position: absolute; left: 1.2rem; bottom: .9rem; width: 60px; height: 60px; }
 .place input { opacity: 0; cursor: pointer; z-index: 1; }
@@ -164,7 +195,7 @@ li::before {
 #strip { position: relative; padding: .9rem .75rem max(.6rem, env(safe-area-inset-bottom)); background: #fff; touch-action: none; }
 #strip::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: var(--edge); }
 /* Fixed heights: if the strip grew with its text, the cups would move under the child's finger. */
-#question { height: 2.75rem; line-height: 2.75rem; white-space: nowrap; margin: 0; font-size: 1.25rem; }
+#question { height: 2.75rem; line-height: 2.75rem; white-space: nowrap; margin: 0; font-size: 1.125rem; }
 .ask { display: flex; align-items: center; height: 2.75rem; }
 #question { flex: 1; }
 /* A small switch with a microphone for a knob. The button around it is bigger, for fingers. */
@@ -174,7 +205,8 @@ li::before {
 #voice path { fill: none; }
 #voice[aria-checked="true"] span { background: var(--teal-deep); }
 #voice[aria-checked="true"] svg { margin-left: auto; background: var(--yellow); }
-#answer { display: inline-block; min-width: 2.5rem; padding: 0 .35rem; margin: 0 .1rem; text-align: center; font-size: 2rem; font-weight: 900; line-height: 2.75rem; border-radius: 50% / 60% 60% 40% 40%; background: var(--yellow); vertical-align: top; }
+#answer { display: inline-block; min-width: 2.5rem; padding: 0 .35rem; margin: 0 .1rem; text-align: center; font-size: 1.625rem; font-weight: 900; line-height: 2.75rem; border-radius: 50% / 60% 60% 40% 40%; background: var(--yellow); vertical-align: top; }
+[data-chapter="bangla"] #answer { font-size: 1.5rem; } /* vowel signs reach above the line */
 #peek { padding: .25rem .9rem; }
 #caption { font-size: 1rem; line-height: 1.35; height: 2.7em; margin: .2rem 0 .4rem; overflow: hidden; }
 #strip .row { margin: 0; }
@@ -200,6 +232,7 @@ li::before {
 #summary { padding-top: .5rem; }
 .sleepers { aspect-ratio: 390 / 350; max-height: 21rem; width: 100%; margin-bottom: 1rem; }
 #farm-total { font-size: 1.375rem; font-weight: 700; }
+#note-text { white-space: pre-line; } /* the teacher's note keeps its lines */
 #talkback-on { background: #17474f; border-radius: 22px; padding: 1rem 1.2rem; }
 #summary :focus-visible { outline-color: var(--yellow); }
 #summary h1:focus-visible { outline: none; }
@@ -245,8 +278,8 @@ tbody th { font: 900 2rem/1 Gabarito, system-ui, sans-serif; }
 kbd { font: inherit; font-weight: 700; border: 1px solid var(--ink); border-radius: 6px; padding: 0 .4em; }
 
 @media (max-width: 390px) {
-  #question { font-size: 1.0625rem; }
-  #answer { font-size: 1.625rem; min-width: 2.25rem; }
+  #question { font-size: .9375rem; }
+  #answer { font-size: 1.25rem; min-width: 2.25rem; }
   #caption { font-size: .9375rem; height: 4.05em; }
   #strip button { min-height: 48px; font-size: 1rem; padding-inline: .4rem; }
   #strip #voice, #voice span { width: 48px; }

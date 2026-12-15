@@ -1,6 +1,9 @@
 'use strict';
 // Rules with no screen in them, so node can test them.
 
+// Imports under other names: letters.js and story.js already declare these globals in the browser.
+const { CHAPTERS: PLACE_SIGNS } = typeof module === 'object' ? require('./letters.js') : { CHAPTERS };
+
 // A record entry is { yes: rounds answered Yes, streak: Yes rounds in a row with no Again or Tell me }.
 function levelOf(entry) {
   if (!entry) return null;
@@ -12,9 +15,18 @@ const lettersIn = text => [...new Set(text.toLowerCase().normalize('NFD').match(
 
 const PRIORITY = ['Discovering', null, 'Practicing', 'Familiar'];
 
+// Shuffled in place, so the alphabet or the word list doesn't give the answer away.
+function shuffle(list, random = Math.random) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
 // Picks the letters for a session. Letters with no streak come first (met but not named yet, or last
 // named with help), then new ones, then practised ones. A new letter is taught before it is asked for,
-// which takes two rounds, so it counts double. Shuffled, so the alphabet doesn't give the answer away.
+// which takes two rounds, so it counts double.
 function planSession(letters, record, most = 5, random = Math.random) {
   const rank = l => record[l]?.streak === 0 ? 0 : PRIORITY.indexOf(levelOf(record[l]));
   const yes = l => record[l]?.yes ?? 0;
@@ -25,12 +37,28 @@ function planSession(letters, record, most = 5, random = Math.random) {
     plan.push(letter);
     rounds += record[letter] ? 1 : 2;
   }
-  for (let i = plan.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [plan[i], plan[j]] = [plan[j], plan[i]];
-  }
-  return plan;
+  return shuffle(plan, random);
 }
+
+// Words for a session: the ones with the fewest letters not yet answered Yes come first. Shuffled before
+// the sort, so words with the same count don't always come in the same order.
+function nextWords(words, record, most = 2, random = Math.random) {
+  const unknown = word => new Set([...word].filter(l => !(record[l]?.yes > 0))).size;
+  return shuffle([...words], random).sort((a, b) => unknown(a) - unknown(b)).slice(0, most);
+}
+
+const known = (sign, record) => record[sign]?.yes > 0;
+
+// The place to suggest: the first one, in the order of the levels, with a sign not yet answered Yes.
+// Words has no signs of its own, so it is finished after one whole session. Null when all are finished.
+function nextPlace(record, spelled) {
+  const finished = place => place === 'words' ? spelled : PLACE_SIGNS[place].every(sign => known(sign, record));
+  return ['henhouse', 'barn', 'yard', 'words', 'numbers', 'shortcuts'].find(place => !finished(place)) ?? null;
+}
+
+// The sign to make in the last round: the one said most in this session. Only a sign the child knows, or null.
+const signToMake = (tally, record) =>
+  Object.keys(tally).filter(sign => known(sign, record)).sort((a, b) => tally[b] - tally[a])[0] ?? null;
 
 // Which cup (1–6) is under a point in the carton, or null outside it.
 function cupAt(x, y, width, height) {
@@ -83,6 +111,7 @@ const SOUNDS_LIKE = {
   q: 'q|cue|queue', r: 'r|are|our', s: 's|es|ess', t: 't|tea|tee', u: 'u|you', v: 'v|vee', w: 'w|double u|double you',
   x: 'x|ex', y: 'y|why', z: 'z|zee|zed',
   1: '1|one|won', 2: '2|two|to|too', 3: '3|three|tree|free', 4: '4|four|for', 5: '5|five', 6: '6|six|sics',
+  7: '7|seven', 8: '8|eight|ate', 9: '9|nine', 0: '0|zero',
 };
 const LEAD_IN = "(?:(?:um|uh|is|it|it's|its|i think|that's|the|a|an|letter|cup|number) )*";
 
@@ -99,4 +128,16 @@ function heardIn(guesses) {
   return null;
 }
 
-if (typeof module === 'object') module.exports = { levelOf, lettersIn, planSession, cupAt, createTracker, heardIn };
+// The note for a teacher: what the child knows, and what the finger and the phone did. Events seen only
+// once are left out, so the note never reads as a test score.
+function teacherNote(record, notes) {
+  const at = level => Object.values(PLACE_SIGNS).flat().filter(sign => levelOf(record[sign]) === level);
+  const levels = ['Familiar', 'Practicing', 'Discovering'].map(level => at(level).length && `${level}: ${at(level).join(', ')}`);
+  const twins = Object.entries(notes.twins).filter(([, n]) => n >= 2)
+    .map(([pair, n]) => `Mixed up: ${pair.split(' ').map(s => s.toUpperCase()).join(' and ')} (mirror twins), ${n} times`);
+  const cups = Object.entries(notes.cups).filter(([, n]) => n >= 2).map(([cup, n]) => `cup ${cup} (${n} times)`);
+  return ['Braille Coop practice note', ...levels, ...twins, cups.length && `Often missed: ${cups.join(', ')}`,
+    "This shows what the finger did and what the phone heard. It isn't a test."].filter(Boolean).join('\n');
+}
+
+if (typeof module === 'object') module.exports = { nextPlace, signToMake, levelOf, lettersIn, planSession, cupAt, createTracker, heardIn, nextWords, teacherNote };

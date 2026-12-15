@@ -6,7 +6,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0; const check = (n, ok, x = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : x); };
 const spy = () => {
   window.spoken = []; window.buzzing = false; window.locks = 0;
-  Navigator.prototype.vibrate = p => { buzzing = p > 1; /* 1 ms is how the app stops a buzz */ return true; };
+  // 1 ms is how the app stops a buzz; the 300 ms cue for a chick going in ends by itself.
+  Navigator.prototype.vibrate = p => { if (p !== 300) buzzing = p > 1; return true; };
   if (window.WakeLock) WakeLock.prototype.request = async () => { locks++; return { release() { locks--; } }; };
   const st = window.setTimeout, si = window.setInterval;
   window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / (window.FAST || 1), ...a);
@@ -67,10 +68,11 @@ const spy = () => {
       for (let i = 0; i < 40 && !CHAPTERS[ch].every(l => levelOf(data.record[l]) === 'Familiar'); i++) {
         practise(); sessions++; let n = 0;
         while (document.body.dataset.screen === 'practice') {
-          if (round) { const before = data.farm, dots = round.dots; for (const d of [1, 2, 3, 4, 5, 6]) enterCup(d); enterCup(null); if (round.found.size !== dots.length) bad.push('found'); act('yes'); await nap(1); n++; rounds++; if (data.farm !== before + dots.length) bad.push('farm ' + before + ' ' + data.farm); }
+          if (round?.make) { const before = data.farm, dots = round.dots; for (const d of dots) toggle(d); act('yes'); await nap(1); n++; rounds++; if (data.farm !== before + dots.length) bad.push('make farm ' + before + ' ' + data.farm); }
+          else if (round) { const before = data.farm, dots = round.dots; for (const d of [1, 2, 3, 4, 5, 6]) enterCup(d); enterCup(null); if (round.found.size !== dots.length) bad.push('found'); act('yes'); await nap(1); n++; rounds++; if (data.farm !== before + dots.length) bad.push('farm ' + before + ' ' + data.farm); }
           await nap(2); if (n > 12) { bad.push('endless session'); break; }
         }
-        if (n < 3 || n > 8) bad.push(`${ch} session of ${n} rounds`);
+        if (n < 3 || n > 9) bad.push(`${ch} session of ${n} rounds`); // up to 8 letter rounds, then the make round
       }
     }
     return { sessions, rounds, bad, farm: data.farm, familiar: Object.keys(LETTERS).filter(l => levelOf(data.record[l]) === 'Familiar').length };
@@ -95,7 +97,7 @@ const spy = () => {
     else if (r < 97) { what = 'blur'; await page.evaluate(() => dispatchEvent(new Event('blur'))); }
     else { what = 'wait'; await sleep(60); }
     count[what] = (count[what] || 0) + 1;
-    const s = await page.evaluate(() => ({ screen: document.querySelectorAll('section:not([hidden])').length, id: document.body.dataset.screen, buzzing, cup, touches: tracker.count, raised: !!(round && cup && round.dots.includes(cup)), farm: data.farm, strip: document.getElementById('carton').getBoundingClientRect().height, saved: JSON.parse(localStorage.getItem('braille-coop')).farm }));
+    const s = await page.evaluate(() => ({ screen: document.querySelectorAll('section:not([hidden])').length, id: document.body.dataset.screen, buzzing, cup, touches: tracker.count, raised: !!(round && cup && (round.make ? round.built.has(cup) : round.dots.includes(cup))), farm: data.farm, strip: document.getElementById('carton').getBoundingClientRect().height, saved: JSON.parse(localStorage.getItem('braille-coop')).farm }));
     if (s.screen !== 1) bad.push(`${i} ${what}: ${s.screen} screens`);
     if (s.buzzing && !s.raised) bad.push(`${i} ${what}: buzzing with no chick under the finger ${JSON.stringify(s)}`);
     if (!down.size && (s.buzzing || s.cup)) bad.push(`${i} ${what}: still in a cup with no fingers down ${JSON.stringify(s)}`);

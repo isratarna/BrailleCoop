@@ -25,7 +25,7 @@
   <button id="start" class="main">Start</button>
   <button id="settings" hidden>Settings</button>
   <button id="see-record" hidden>See practice record</button>
-  <p class="note">Free, no account, and nothing leaves this phone unless you turn on voice answers. <span id="offline"></span></p>
+  <p class="note">Free, no account, and nothing leaves this phone unless you turn on voice answers or send the teacher's note. <span id="offline"></span></p>
   </div>
 </section>
 
@@ -45,16 +45,46 @@
 <section id="setup" hidden>
   <h1 tabindex="-1" data-art="cheer">Set up the farm</h1>
   <fieldset>
+    <legend>Which Braille?</legend>
+    <div class="row">
+      <label><input type="radio" name="language" value="english"> English</label>
+      <label lang="bn"><input type="radio" name="language" value="bangla"> বাংলা</label>
+    </div>
+  </fieldset>
+  <fieldset>
     <legend>Where are the chicks today?</legend>
-    <label class="place" data-place="henhouse"><input type="radio" name="chapter" value="henhouse"> <b>The Henhouse</b> Letters a to j
-      <span class="view" data-art="henhouse-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
-    <label class="place" data-place="barn"><input type="radio" name="chapter" value="barn"> <b>The Barn</b> Letters k to t
-      <span class="view" data-art="barn-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
-    <label class="place" data-place="yard"><input type="radio" name="chapter" value="yard"> <b>The Yard</b> Letters u to z
-      <span class="view" data-art="yard-card"></span><span class="pick unpicked" data-art="egg-coral"></span><span class="pick picked" data-art="hatch-white"></span></label>
+    <div id="levels">
+      <details class="level" name="level">
+        <summary><span data-art="peek-white"></span><span><b>Beginner</b> Letters a to z</span></summary>
+        <label class="place" data-place="henhouse"><input type="radio" name="chapter" value="henhouse"> <b>The Henhouse</b> Letters a to j
+          <span class="view" data-art="henhouse-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
+        <label class="place" data-place="barn"><input type="radio" name="chapter" value="barn"> <b>The Barn</b> Letters k to t
+          <span class="view" data-art="barn-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
+        <label class="place" data-place="yard"><input type="radio" name="chapter" value="yard"> <b>The Yard</b> Letters u to z
+          <span class="view" data-art="yard-card"></span><span class="pick unpicked" data-art="egg-coral"></span><span class="pick picked" data-art="hatch-white"></span></label>
+      </details>
+      <details class="level" name="level">
+        <summary><span data-art="cheer"></span><span><b>Middle</b> Words and numbers</span></summary>
+        <label class="place" data-place="words"><input type="radio" name="chapter" value="words"> <b>The Garden</b> Words to spell
+          <span class="view" data-art="words-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
+        <label class="place" data-place="numbers"><input type="radio" name="chapter" value="numbers"> <b>The Market</b> Numbers 0 to 9
+          <span class="view" data-art="numbers-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
+      </details>
+      <details class="level" name="level">
+        <summary><span data-art="rooster"></span><span><b>Advanced</b> Shortcuts: ch, sh, the</span></summary>
+        <label class="place" data-place="shortcuts"><input type="radio" name="chapter" value="shortcuts"> <b>Rooster's Shortcuts</b> ch, sh, the and more
+          <span class="view" data-art="shortcuts-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
+      </details>
+    </div>
+    <div id="bangla" lang="bn">
+      <label class="place" data-place="bangla"><input type="radio" name="chapter" value="bangla"> <b>স্বরবর্ণ</b> অ থেকে ঔ
+        <span class="view" data-art="bangla-card"></span><span class="pick unpicked" data-art="egg-white"></span><span class="pick picked" data-art="hatch-white"></span></label>
+    </div>
     <p class="note">You'll see eggs, a hen or a rooster. Each one is a raised Braille dot, and they all feel the same.</p>
-    <label>Or type the letters to practice <input type="text" id="letters" name="letters" maxlength="20" pattern=".*[A-Za-z].*" title="Use letters from a to z." autocomplete="off" autocorrect="off" aria-describedby="letters-tip"></label>
-    <p class="note" id="letters-tip">This week's lesson, or your child's name. Leave it empty to use the letters above.</p>
+    <div id="own-letters">
+      <label>Or type the letters to practice <input type="text" id="letters" name="letters" maxlength="20" pattern=".*[A-Za-z].*" title="Use letters from a to z." autocomplete="off" autocorrect="off" aria-describedby="letters-tip"></label>
+      <p class="note" id="letters-tip">This week's lesson, or your child's name. Leave it empty to use the letters above.</p>
+    </div>
   </fieldset>
   <fieldset class="by-touch">
     <legend>How a chick feels</legend>
@@ -86,16 +116,17 @@
     <li>When you finish, hold both volume keys again to turn TalkBack back on.</li>
   </ol>
   <p class="note">If nothing happens, set up the shortcut first: Settings, Accessibility, TalkBack, TalkBack shortcut.</p>
+  <p class="note">Rather keep TalkBack on? Find a cup, then double-tap to feel it. It's slower.</p>
   <button id="practise" class="main">Start practice</button>
   </div>
 </section>
 
 <section id="practice" hidden>
   <h1 class="sr" tabindex="-1">Practice</h1>
-  <div id="carton" role="img" aria-label="Egg carton with six cups. Pause TalkBack to feel the chicks."></div>
+  <div id="carton" role="group" aria-label="Egg carton with six cups"></div>
   <div id="strip">
     <div class="ask">
-      <p id="question">Farmer, did they say <strong id="answer"></strong>?</p>
+      <p id="question">Farmer, <span id="verb">did they say</span> <strong id="answer"></strong>?</p>
       <button id="voice" class="hold voice-only" data-act="toggle" role="switch" aria-label="Voice answers"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3" width="7" height="11.5" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg></span></button>
     </div>
     <p id="caption"></p>
@@ -127,11 +158,17 @@
   <p id="farm-total"></p>
   <p id="talkback-on" class="by-touch"><strong>Farmer, to turn TalkBack back on, hold both volume keys.</strong></p>
   <h2>Practice record</h2>
+  <p>To feel these for real, put balls in the same cups of a six-egg carton.</p>
   <p class="note">This shows what the Farmer tapped or the phone heard. It isn't a test.</p>
   <table>
     <thead><tr><th scope="col">Letter</th><th scope="col">Cups</th><th scope="col">Level</th></tr></thead>
     <tbody id="record"></tbody>
   </table>
+  <div id="teacher" hidden>
+    <h2>Note for the teacher</h2>
+    <p id="note-text"></p>
+    <button id="share-note"></button>
+  </div>
   <button id="more" class="main">Practice again</button>
   <button id="reset">Reset progress</button>
 </section>

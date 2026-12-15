@@ -16,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => { for (const l of 'abck') meet(l).yes++; data.farm = 14; act('bed'); }); await both('summary');
   // Real speech engine: do the lines end by themselves?
   console.log('voices', await p.evaluate(() => speechSynthesis.getVoices().length));
-  console.log('real speech took', await p.evaluate(async () => { const t = performance.now(); let ended = false; await say(STORY.ask); return Math.round(performance.now() - t) + ' ms for: ' + STORY.ask[1]; }));
+  console.log('real speech took', await p.evaluate(async () => { const t = performance.now(); let ended = false; await say(STORY.ask('a')); return Math.round(performance.now() - t) + ' ms for: ' + STORY.ask('a')[1]; }));
   const perf = await lighthouse('http://localhost:8137/', { port: new URL(b.wsEndpoint()).port, onlyCategories: ['accessibility', 'best-practices', 'performance'], logLevel: 'error' });
   console.log('full lighthouse', Object.fromEntries(Object.entries(perf.lhr.categories).map(([k, v]) => [k, Math.round(v.score * 100)])), 'LCP', perf.lhr.audits['largest-contentful-paint'].displayValue);
   await b.close();

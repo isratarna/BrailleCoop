@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braille Coop: UI mocks</title>
+<style>
+@font-face { font-family: Gabarito; src: url(fonts/gabarito.woff2); font-weight: 400 900; }
+@font-face { font-family: Atkinson; src: url(fonts/atkinson.woff2); font-weight: 200 800; }
+:root {
+  --ink: #3d2417; --eye: #3d2417;
+  --yellow: #ffd23f; --butter: #fff1c7; --teal: #62c3ca; --teal-deep: #1c6b74; --coral: #ff9c7d; --orange: #f7923a; --red: #e5574a;
+  --chick: #ffcf5c; --line: #cc9230; --blush: #ff9c8c; --hen: #fff; --hen-line: #dccbb4; --rooster: #ee7b55; --straw: #efbb57;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #ece9e2; color: var(--ink); font: 18px/1.4 Atkinson, sans-serif; }
+.board { display: flex; gap: 36px; padding: 36px; width: max-content; }
+h1, h2, h3, p, ol { margin: 0; text-wrap: pretty; }
+h1, h2, h3, button, .big { font-family: Gabarito, sans-serif; font-weight: 800; line-height: 1.1; }
+.art { display: block; overflow: visible; }
+
+.phone { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 40px; background: #fff; flex: none; }
+button { border: 0; border-radius: 99px; background: var(--butter); color: var(--ink); font-size: 20px; min-height: 56px; padding: 0 18px; }
+.main { display: block; width: 100%; min-height: 64px; font-size: 24px; background: var(--ink); color: #fff; }
+.scene { display: block; position: absolute; inset: 0 0 auto; width: 390px; }
+
+/* Logos */
+.logo { width: 390px; text-align: center; }
+.logo > svg { width: 390px; height: 390px; border-radius: 88px; display: block; margin-bottom: 18px; }
+.logo h2 { font-size: 26px; }
+
+/* Welcome */
+.welcome { background: var(--yellow); }
+.wordmark { position: absolute; top: 62px; width: 100%; text-align: center; font-size: 96px; font-weight: 900; line-height: .86; letter-spacing: -2px; }
+.wordmark span { display: flex; justify-content: center; align-items: flex-end; }
+.wordmark .art { width: 62px; height: 70px; margin: 0 -3px 9px; }
+.foot { position: absolute; inset: auto 0 0; padding: 0 28px 34px; text-align: center; }
+.foot .big { font-size: 27px; margin-bottom: 18px; }
+.foot small { text-wrap: balance; display: block; margin-top: 14px; font-size: 16px; }
+
+/* Choose a place */
+.choose { padding: 56px 20px 0; }
+.choose h1 { font-size: 34px; width: 250px; margin-bottom: 20px; }
+.choose > .art { position: absolute; width: 120px; right: 16px; top: 34px; }
+.card { position: relative; height: 172px; border-radius: 32px; overflow: hidden; margin-bottom: 14px; }
+.card > .view { position: absolute; inset: 0; width: 350px; height: 172px; }
+.card div { position: absolute; left: 22px; top: 22px; }
+.card h2 { font-size: 30px; }
+.card p { font-size: 19px; }
+.card .pick { position: absolute; left: 20px; bottom: 16px; width: 60px; height: 60px; }
+.card.on::after { content: ""; position: absolute; inset: 0; border: 6px solid var(--ink); border-radius: 32px; }
+
+/* The next screen, one per place */
+.ready .sheet { position: absolute; inset: 424px 0 0; background: #fff; border-radius: 36px 36px 0 0; padding: 26px 26px 0; }
+.ready h2 { font-size: 28px; margin-bottom: 8px; }
+.ready ol { padding: 0; list-style: none; margin: 14px 0 20px; counter-reset: n; }
+.ready li { counter-increment: n; display: flex; gap: 14px; align-items: center; min-height: 54px; line-height: 1.25; margin-bottom: 8px; }
+.ready li::before { content: counter(n); flex: none; width: 40px; height: 48px; display: grid; place-items: center; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--egg); color: var(--egg-ink); font: 800 21px Gabarito; }
+
+/* Practice. Every place shares these sizes; only colours and pictures change. */
+.practice { background: var(--carton); }
+.cups { height: 622px; display: grid; grid: repeat(3, 1fr) / auto-flow 1fr; gap: 8px; padding: 8px; }
+.cup { position: relative; border-radius: 34px; overflow: hidden; background: var(--empty); display: grid; place-items: center; }
+.cup::before { content: ""; width: 104px; height: 104px; border: 5px dashed var(--dash); border-radius: 50%; }
+.cup b { position: absolute; left: 24px; top: 20px; font: 800 28px/1 Gabarito; color: var(--empty-ink); }
+.cup.up { background: var(--full); }
+.cup.up::before { content: none; }
+.cup.up b { color: var(--full-ink); }
+.cup .ground { position: absolute; inset: auto 0 0; width: 100%; }
+.cup .bird { position: absolute; width: 164px; left: 11px; bottom: 12px; }
+.practice .cup.here::after { content: ""; position: absolute; inset: 0; border-radius: 34px; box-shadow: inset 0 0 0 6px var(--ink), inset 0 0 0 11px #fff; }
+.strip { position: relative; height: 222px; background: #fff; padding: 22px 16px 0; }
+.strip .edge { position: absolute; left: 0; top: -9px; width: 390px; height: 22px; }
+.ask { display: flex; align-items: center; gap: 8px; height: 50px; font: 800 22px Gabarito; }
+.ask i { display: grid; place-items: center; width: 46px; height: 54px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--yellow); font: 900 34px/1 Gabarito; padding-bottom: 3px; }
+.say { font-size: 16px; line-height: 1.25; height: 40px; margin: 3px 0 5px; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; min-height: 52px; padding: 0 6px; font-size: 19px; }
+.row .yes { flex: 1.45; background: var(--yellow); }
+.count { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 700; margin-top: 6px; }
+.count span { display: flex; align-items: center; gap: 6px; }
+.count .art { width: 28px; }
+
+.henhouse { --carton: var(--yellow); --empty: var(--butter); --empty-ink: var(--ink); --dash: #a67a35; --full: var(--coral); --full-ink: var(--ink); --egg: var(--yellow); --egg-ink: var(--ink); }
+.barn { --carton: #a33a30; --empty: #bd4a3f; --empty-ink: #fff; --dash: #ffdccf; --full: #6b3a2a; --full-ink: #fff; --egg: #b5443a; --egg-ink: #fff; }
+.yard { --carton: #4c9169; --empty: #3a7a56; --empty-ink: #fff; --dash: #d6efd9; --full: #a9e0e4; --full-ink: var(--ink); --egg: var(--teal-deep); --egg-ink: #fff; }
+.barn .cup.up::after { content: ""; position: absolute; inset: 0; border-radius: 34px; box-shadow: inset 0 0 0 6px #fff; }
+
+/* Bedtime */
+.bed { background: #1f5c66; color: #fff; }
+.bed .under { position: absolute; inset: 412px 24px 0; }
+.bed h1 { font-size: 36px; }
+.bed .total { font-size: 21px; margin: 6px 0 16px; }
+.bed .note { background: #17474f; border-radius: 22px; padding: 14px 18px; margin-bottom: 16px; }
+.bed .letters { display: flex; gap: 10px; margin-bottom: 22px; }
+.bed .letters div { flex: 1; background: #fff; color: var(--ink); border-radius: 22px; padding: 10px 4px; text-align: center; font-size: 15px; }
+.bed .letters b { font: 900 34px/1 Gabarito; display: block; margin-bottom: 4px; }
+.bed .main { background: var(--yellow); color: var(--ink); }
+</style>
+</head>
+<body>
+<script src="art.js"></script>
+<script>
+const egg2 = (x, y, up) => up ? put('peek-white', x - 4, y - 4, 124) : `<ellipse cx="${x + 58}" cy="${y + 58}" rx="38" ry="46" fill="#ffe58f"/>`;
+const sign = (title, letters, y = 40) => `<rect x="85" y="${y}" width="220" height="82" rx="24" fill="#fff"/>
+  <text x="195" y="${y + 39}" text-anchor="middle" font-family="Gabarito" font-weight="800" font-size="31" fill="var(--ink)">${title}</text>
+  <text x="195" y="${y + 65}" text-anchor="middle" font-family="Atkinson" font-weight="600" font-size="19" fill="var(--ink)">letters ${letters}</text>`;
+const barnShape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+  <path d="M0 110L34 38 100 0 166 38 200 110V240H0Z" fill="#c9544a"/><path d="M-8 112L28 34 100-8 172 34 208 112" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>`;
+const fence = (y, w = 390, h = 86) => `<g fill="#fff"><path d="M0 ${y + 24}h${w}v11h-${w}zM0 ${y + 54}h${w}v11h-${w}z"/>` +
+  Array.from({ length: Math.ceil(w / 39) }, (_, i) => `<path d="M${i * 39 + 8} ${y + 10}l12-12 12 12v${h}h-24z"/>`).join('') + '</g>';
+const cloud = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff"><circle cx="22" cy="26" r="18"/><circle cx="48" cy="18" r="24"/><circle cx="76" cy="27" r="17"/><rect x="5" y="25" width="88" height="19" rx="9.5"/></g>`;
+const nook = (x, y, bird) => `<path d="M${x} ${y + 96}V${y + 46}a52 46 0 0 1 104 0v50z" fill="#85503a"/>${bird ? put(bird, x + 6, y + 4, 92) : ''}
+  <path d="M${x} ${y + 82}q13-9 26 0t26 0 26 0 26 0v8q0 8-8 8h-88q-8 0-8-8z" fill="var(--straw)"/>`;
+
+const SCENE = {
+  henhouse: `<rect width="390" height="470" fill="var(--yellow)"/><path d="M0 0H390V54L195-30 0 54Z" fill="#ffc526"/>
+    <path d="M-10 96L195 0 400 96V60L195-40-10 60Z" fill="var(--coral)"/>
+    <rect x="66" y="138" width="258" height="340" rx="30" fill="var(--coral)"/>
+    ${nook(82, 154, 'peek-white')}${nook(204, 154, 'chick-nest')}${nook(82, 262, 'chick-nest')}${nook(204, 262, 'peek-teal')}${nook(82, 370)}${nook(204, 370)}
+    ${put('cheer', -14, 352, 96)}${put('egg-white', 326, 372, 64)}${sign('The Henhouse', 'a to j')}`,
+  barn: `<rect width="390" height="470" fill="var(--yellow)"/>${cloud(6, 150, .8)}${cloud(306, 176, .8)}
+    ${barnShape(45, 108, 1.5)}<circle cx="100" cy="62" r="25" fill="#fff"/><circle cx="100" cy="62" r="19" fill="#6b3a2a"/></g>
+    <path d="M126 470V288H264V470Z" fill="#6b3a2a" stroke="#fff" stroke-width="10"/>
+    <g fill="#b5443a" stroke="#fff" stroke-width="8" stroke-linejoin="round"><path d="M50 288h70v180h-70zM270 288h70v180h-70zM50 288l70 136M120 288L50 424M270 288l70 136M340 288l-70 136"/></g>
+    ${put('peek-white', 168, 172, 54)}
+    <rect x="282" y="366" width="100" height="70" rx="16" fill="var(--straw)"/>${line('M298 388h26M338 388h28M306 404h40', '#c48a35', 4)}${put('chick', 290, 284, 88)}
+    ${put('nest', -2, 296, 196)}${put('hen-nest', 6, 238, 176)}${put('nest', -2, 246, 192)}${sign('The Barn', 'k to t', 26)}`,
+  yard: `<rect width="390" height="470" fill="#a9e0e4"/><circle cx="66" cy="172" r="44" fill="var(--yellow)"/>${cloud(276, 138)}${cloud(120, 176, .7)}
+    <circle cx="90" cy="520" r="250" fill="#8fcb91"/><circle cx="330" cy="540" r="240" fill="#79bb80"/>${fence(286)}
+    <rect y="366" width="390" height="104" fill="#5aa174"/>
+    ${put('chick', 18, 318, 92)}${put('cheer', 100, 326, 88)}${put('rooster', 194, 224, 190)}
+    ${put('flower', 8, 396, 22)}${put('flower', 188, 398, 20)}${put('flower', 360, 396, 24)}${sign('The Yard', 'u to z')}`,
+};
+const ready = place => `<div class="phone ready ${place}"><svg class="scene" viewBox="0 0 390 470" height="470">${SCENE[place]}</svg>
+  <div class="sheet"><h2>Farmer, pause TalkBack</h2><p>If you don't use TalkBack, skip this and start.</p>
+  <ol><li>Hold both volume keys for three seconds.</li><li>Press Start practice, then give the phone to your child.</li><li>When you finish, hold both volume keys again.</li></ol>
+  <button class="main">Start practice</button></div></div>`;
+
+// Practice: d, n and y. Each one is the last plus one more bird.
+const GROUND = {
+  henhouse: `<path d="M0 46q16-12 32 0t32 0 32 0 32 0 32 0 32 0v40H0z" fill="var(--straw)"/>`,
+  barn: `<path d="M0 46q16-12 32 0t32 0 32 0 32 0 32 0 32 0v40H0z" fill="var(--straw)"/>`,
+  yard: `<path d="M0 52Q94 14 192 52V86H0Z" fill="#79bb80"/>${put('flower', 6, 50, 22)}${put('flower', 162, 52, 20)}`,
+};
+const EDGE = {
+  henhouse: `<path d="M0 12q13-18 26 0t26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0v12H0z" fill="#fff"/>`,
+  barn: `<path d="M0 4h390v20H0z" fill="#fff"/><path d="M0 12h390" stroke="#c9544a" stroke-width="5" stroke-dasharray="16 10"/>`,
+  yard: Array.from({ length: 20 }, (_, i) => `<path d="M${i * 20} 22V8l10-9 10 9v14z" fill="#fff"/>`).join(''),
+};
+const practice = (place, letter, cups, say, farm) => `<div class="phone practice ${place}"><div class="cups">${
+  [1, 2, 3, 4, 5, 6].map(n => `<div class="cup ${cups[n] ? 'up' : ''} ${n === 4 ? 'here' : ''}">${cups[n] ? `<svg class="ground" viewBox="0 0 192 84">${GROUND[place]}</svg>${svg(cups[n], 'bird')}` : ''}<b>${n}</b></div>`).join('')}</div>
+  <div class="strip"><svg class="edge" viewBox="0 0 390 22">${EDGE[place]}</svg>
+  <p class="ask">Farmer, did they say <i>${letter}</i> ?</p><p class="say">${say}</p>
+  <div class="row"><button class="yes">Hold: Yes!</button><button>Again</button><button>Tell me</button></div>
+  <div class="count"><span>${svg('chick')}Hatched: ${farm}</span><u>Finish</u></div></div></div>`;
+
+const card = (place, title, letters, color, ink, art, on) => `<div class="card ${on ? 'on' : ''}" style="background:${color};color:${ink}">
+  <svg class="view" viewBox="0 0 350 172">${art}</svg><div><h2>${title}</h2><p>Letters ${letters}</p></div>${svg(on ? 'hatch-white' : place === 'yard' ? 'egg-coral' : 'egg-white', 'pick')}</div>`;
+
+document.body.innerHTML = DEFS + `
+<div class="board" data-shot="1-logo">
+  <div class="logo"><svg viewBox="0 0 390 390"><rect width="390" height="390" fill="var(--yellow)"/><circle cx="195" cy="470" r="230" fill="var(--coral)"/>${put('hen-side', 50, 48, 280)}</svg><h2>A. Mother Hen</h2></div>
+  <div class="logo"><svg viewBox="0 0 390 390"><rect width="390" height="390" fill="var(--yellow)"/>${[0, 1, 2].map(r => egg2(70, 19 + r * 118, r < 2) + egg2(204, 19 + r * 118, false)).join('')}</svg><h2>B. Six eggs, making the letter b</h2></div>
+  <div class="logo"><svg viewBox="0 0 390 390"><rect width="390" height="390" fill="var(--teal)"/>
+    <g fill="var(--red)"><circle cx="134" cy="72" r="22"/><circle cx="168" cy="56" r="27"/><circle cx="202" cy="72" r="21"/></g>
+    <path d="M244 118L302 136 246 160Z" fill="var(--orange)" stroke="var(--orange)" stroke-width="10" stroke-linejoin="round"/>
+    ${line('M140 322v32M120 358l20-9 20 9M208 322v32M188 358l20-9 20 9', 'var(--orange)', 11)}
+    <path d="M116 78H188C230 78 256 102 256 138 256 164 244 182 226 192 256 202 274 226 274 256 274 300 242 326 194 326H116Q94 326 94 304V100Q94 78 116 78Z" fill="#fff"/>
+    <path d="M134 224H216C220 262 200 286 172 286 146 286 132 262 134 224Z" fill="var(--yellow)"/>
+    <ellipse cx="204" cy="126" rx="12" ry="14" fill="var(--eye)"/><circle cx="208" cy="121" r="4.5" fill="#fff"/><ellipse cx="186" cy="158" rx="19" ry="12" fill="var(--blush)"/></svg><h2>C. The letter B is a hen</h2></div>
+</div>
+<div class="board" data-shot="2-start">
+  <div class="phone welcome"><h1 class="wordmark" aria-label="Braille Coop"><span>Braille</span><span>C${svg('egg-white')}${svg('egg-white')}p</span></h1>
+    <svg class="scene" viewBox="0 0 390 844" height="844" style="z-index:0">${put('hen-nest', 67, 267, 256)}<ellipse cx="195" cy="900" rx="470" ry="462" fill="#fff"/>${put('hatch-coral', 22, 462, 122)}${put('cheer', 138, 476, 114)}${put('hatch-teal', 246, 462, 122)}</svg>
+    <div class="foot"><p class="big">Feel the chicks, find the letter, together.</p><button class="main">Start</button><small>Free, no account, and nothing leaves this phone.</small></div></div>
+  <div class="phone choose"><h1>Where are the chicks today?</h1>${svg('cheer')}
+    ${card('henhouse', 'The Henhouse', 'a to j', 'var(--yellow)', 'var(--ink)', `<circle cx="290" cy="196" r="110" fill="#ffc526"/><path d="M214 80h120v66h-120z" fill="#fff"/><path d="M198 86L274 30 350 86Z" fill="var(--coral)"/><path d="M228 144v28M320 144v28" stroke="#b8704a" stroke-width="10"/><path d="M250 146V118a24 24 0 0 1 48 0v28z" fill="#85503a"/>${put('chick', 248, 94, 52)}${put('peek-white', 168, 106, 60)}`, true)}
+    ${card('barn', 'The Barn', 'k to t', '#bd4a3f', '#fff', `<rect y="152" width="350" height="20" fill="#a33a30"/>${barnShape(222, 34, .6)}<path d="M62 240V140h76v100z" fill="#6b3a2a" stroke="#fff" stroke-width="10"/><path d="M0 0"/></g>${put('hen', 138, 62, 104)}`)}
+    ${card('yard', 'The Yard', 'u to z', '#a9e0e4', 'var(--ink)', `<circle cx="316" cy="34" r="24" fill="var(--yellow)"/><circle cx="270" cy="250" r="140" fill="#8fcb91"/>${fence(98, 350, 60)}<rect y="152" width="350" height="20" fill="#5aa174"/>${put('rooster', 208, 44, 120)}`)}
+    <h2 style="font-size:24px;margin:26px 0 12px">How a chick feels</h2><button style="width:100%;text-align:left;border-radius:24px;min-height:64px">Signal: Buzz</button></div>
+  <div class="phone bed"><svg class="scene" viewBox="0 0 390 844" height="844"><circle cx="306" cy="92" r="46" fill="var(--yellow)"/><circle cx="284" cy="80" r="40" fill="#1f5c66"/>
+    ${[[50, 70], [120, 120], [196, 60], [64, 168], [346, 186], [240, 150]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 4 : 6}" fill="#ffe58f"/>`).join('')}
+    ${put('sleeping', 28, 246, 118)}${put('sleeping', 246, 246, 118)}${put('hen-asleep', 88, 158, 214)}
+    <g transform="translate(9 180) scale(1.86 1)">${ART.nest}</g></svg>
+    <div class="under"><h1>Good night, chicks!</h1><p class="total">You have 14 chicks on your farm.</p><p class="note">Farmer, to turn TalkBack back on, hold both volume keys.</p>
+    <div class="letters"><div><b>a</b>Familiar</div><div><b>b</b>Practicing</div><div><b>d</b>Discovering</div></div><button class="main">Practice again</button></div></div>
+</div>
+<div class="board" data-shot="3-next-screen">${ready('henhouse')}${ready('barn')}${ready('yard')}</div>
+<div class="board" data-shot="4-practice">
+  ${practice('henhouse', 'd', { 1: 'peek-white', 4: 'peek-teal', 5: 'peek-white' }, 'In the Henhouse, chicks only hide in the top four cups.', 14)}
+  ${practice('barn', 'n', { 1: 'peek-white', 3: 'hen-nest', 4: 'peek-coral', 5: 'peek-white' }, 'In the Barn, Mother Hen always sits in cup 3, at the bottom left.', 17)}
+  ${practice('yard', 'y', { 1: 'peek-white', 3: 'hen-nest', 4: 'peek-coral', 5: 'peek-white', 6: 'rooster' }, 'In the Yard, the Rooster always sits in cup 6, at the bottom right.', 21)}
+  ${practice('henhouse', 'd', { 1: 'hatch-white', 4: 'hatch-teal', 5: 'hatch-white' }, 'Peep peep! Three new chicks for your farm!', 17)}
+</div>`;
+</script>
+</body>
+</html>
