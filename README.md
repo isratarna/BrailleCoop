@@ -4,64 +4,56 @@
 
 # Braille Coop
 
-**A blind child feels the letter. A parent who can't read Braille helps them learn it.**
+**Braille practice for families who can't buy a Braille device, on the Android phone they already have.**
 
-![App size: 148 kB](https://img.shields.io/badge/app_size-148_kB-ffd23f)
-![Dependencies: 0](https://img.shields.io/badge/dependencies-0-ffd23f)
-![Browser checks: 174 passing](https://img.shields.io/badge/browser_checks-174_passing-1c6b74)
-![Lighthouse accessibility: 100](https://img.shields.io/badge/accessibility-100-1c6b74)
+![Price: free](https://img.shields.io/badge/price-free-ffd23f)
+![Size: 148 kB](https://img.shields.io/badge/size-148_kB-ffd23f)
+![Works offline](https://img.shields.io/badge/works-offline-1c6b74)
+![Accessibility: 100](https://img.shields.io/badge/accessibility-100-1c6b74)
 ![License: MIT](https://img.shields.io/badge/license-MIT-3d2417)
 
 <!-- Add before submitting: **[Try it live](LINK)** · **[Watch the video](LINK)** -->
 
-[How it helps](#how-it-helps) · [See it work](#see-it-work) · [What's different](#whats-different) · [Features](#every-feature) · [Numbers](#the-numbers) · [How it's built](#how-its-built) · [Run it](#run-it) · [Limits](#limits)
-
 </div>
 
-Braille Coop turns the family's phone into an egg carton. Six cups, like the six dots of a Braille letter. Where there is a chick, the phone buzzes under the child's finger. The child names the letter, the eggs hatch, and the parent, who plays the Farmer, sees the answer on screen.
+Braille Coop turns a phone into an egg carton with six cups, like the six dots of a Braille letter. Where there's a chick, the phone buzzes under the child's finger. The child works out the letter, and the eggs hatch. A parent who can't read a single dot plays the Farmer: the answer is on the screen, so they can run the whole lesson.
 
-Built for **AccessED Hacks**. Free, no account, nothing to install, and after one visit it works offline, except for the optional voice answers.
+Built for AccessED Hacks.
 
-## How it helps
+## Why we built it
 
-- **Lessons are short.** The US has a national shortage of qualified Braille teachers, and some students get [less than two to three hours](https://www.npr.org/2024/08/19/1198910588/braille-education-teachers-literacy) of Braille teaching a week.
-- **Practice at home needs someone to say "yes, that's g".** A parent who can't read Braille can't say it.
-- **Sighted adults find Braille hard to keep up.** [Fourteen educators who learned it as adults](https://arxiv.org/html/2512.03398) described too little exposure, too little time, and a need for engaging tools. The study didn't interview parents. We think many face the same wall.
+A blind child learns Braille by practising, and some students in the US get [less than two to three hours](https://www.npr.org/2024/08/19/1198910588/braille-education-teachers-literacy) of Braille teaching a week. The rest has to happen at home. That usually takes something the family doesn't have:
 
-Mina is a made-up example. She is 7 and blind, and her dad doesn't know Braille.
+- **A Braille device.** One [buyer's guide](https://www.helenkeller.org/40-cells-to-empowerment-a-comparison-of-five-braille-displays-to-fortify-your-success/) lists 40-cell electronic Braille displays at $1,399 to $3,195.
+- **An adult who reads Braille,** to say "yes, that's g".
+- **Steady internet, or money for a subscription.**
 
-| | Before | With Braille Coop |
-|---|---|---|
-| **Mina** | Feels a letter, and nobody can tell her if she's right | Feels four chicks, shouts "g!", and hears them hatch |
-| **Dad** | Wants to help, but can't read the dots | Sees **g** and its dots on screen, and holds **Yes!** |
-| **Her teacher** | Doesn't know what happened between lessons | Can look at the practice record, letter by letter |
-| **The cost** | An app to install, a subscription or a kit | A link, on the phone they already have |
+This hits hardest where money is short, and [89% of people with impaired vision](https://pmc.ncbi.nlm.nih.gov/articles/PMC5820628) live in low- and middle-income countries.
 
-## See it work
+Braille Coop needs none of the three. It needs one Android phone with Chrome, and **here the cheaper phone is the better one**: a web page can make an Android phone vibrate, but not an iPhone. The whole app is 148 kB, smaller than many single photos. In a simulated test on a slowed-down phone and a slow 3G connection, it opened in under 8 seconds. After that first visit it works with no internet, except for the optional voice answers.
+
+Other apps teach Braille letters, use vibration, or work offline. We haven't found another that lets a blind child and an adult who can't read Braille practise together on one ordinary phone, with nothing to buy and nothing to install.
+
+> Mina is 7 and blind. Her father can't read Braille, and the family shares one Android phone. Tonight she slides a finger over the cups, feels four chicks and shouts "g!" He sees **g** on the screen and holds **Yes!** Four eggs hatch. *(Mina is a made-up example.)*
+
+## How it works
 
 <table>
 <tr>
-<th width="33%">1. Feel, name, hatch</th>
-<th width="33%">2. Discover a rule</th>
-<th width="33%">3. Say it to the phone</th>
+<td width="33%"><img src="docs/play.gif" width="270" alt="Animation. A finger slides over cups 1 to 6. Rings show the phone buzzing at cups 1, 2, 4 and 5. The app says: You found all 4 chicks! The Farmer holds Yes, the four eggs hatch, and the farm goes from 10 to 14 chicks."></td>
+<td width="33%"><img src="docs/challenge.gif" width="270" alt="Animation in the red Barn. The child feels the letter a, in cup 1. Then Mother Hen appears in cup 3 and the app asks: Something changed! Which cup is new? After Yes, it says: This is the letter A from the Henhouse, plus Mother Hen. That's the letter K!"></td>
+<td width="33%"><img src="docs/voice.gif" width="270" alt="Animation. The Farmer switches on the microphone, and the app says that the browser may send the child's voice to Google or Apple. The Yes button becomes Speak. The phone listens, hears the letter e, and two chicks hatch."></td>
 </tr>
 <tr>
-<td><img src="docs/play.gif" width="270" alt="Animation. A finger slides over cups 1 to 6. Rings show the phone buzzing at cups 1, 2, 4 and 5. The app says: You found all 4 chicks! The Farmer holds Yes, the four eggs hatch, and the farm goes from 10 to 14 chicks."></td>
-<td><img src="docs/challenge.gif" width="270" alt="Animation in the red Barn. The child feels the letter a, in cup 1. Then Mother Hen appears in cup 3 and the app asks: Something changed! Which cup is new? After Yes, it says: This is the letter A from the Henhouse, plus Mother Hen. That's the letter K!"></td>
-<td><img src="docs/voice.gif" width="270" alt="Animation. The Farmer switches on the microphone, and the app says that the browser may send the child's voice to Google or Apple. The Yes button becomes Speak. The phone listens, hears the letter e, and two chicks hatch."></td>
-</tr>
-<tr>
-<td>The phone buzzes on a chick. An empty cup gives a soft tap.</td>
-<td>The letter a plus cup 3 is k. The child finds the change before hearing the rule.</td>
-<td>Optional and off at first. The app says where the voice goes.</td>
+<td><b>Feel it.</b> A chick buzzes, an empty cup gives a soft tap. The child names the letter, and the Farmer holds Yes.</td>
+<td><b>Discover the rule.</b> "Something changed! Which cup is new?" The letter a plus cup 3 is k.</td>
+<td><b>Or say it to the phone.</b> Voice answers are optional, and off at first.</td>
 </tr>
 </table>
 
-Recorded from the real app. The circle (the finger) and its rings (the buzz) were added so you can see them, and the spoken letter was simulated.
+<sub>Recorded from the real app. The finger and the rings that show the buzz were added, and the spoken letter was simulated.</sub>
 
-## The story is the lesson
-
-Teachers already [use egg cartons to teach the Braille cell](https://www.pathstoliteracy.org/well-just-cracks-me/). We gave the carton a story, and each place in it teaches a true rule of Braille.
+Teachers already [use egg cartons to teach Braille](https://www.pathstoliteracy.org/well-just-cracks-me/). Our carton comes with a story, and the story's rules are the real rules of the alphabet:
 
 <table>
 <tr>
@@ -71,86 +63,65 @@ Teachers already [use egg cartons to teach the Braille cell](https://www.pathsto
 </tr>
 <tr>
 <td><b>The Henhouse, a to j</b><br>Chicks hide only in the top four cups.</td>
-<td><b>The Barn, k to t</b><br>Mother Hen always sits in cup 3. So a becomes k, b becomes l, and so on.</td>
-<td><b>The Yard, u to z</b><br>The Rooster always sits in cup 6. So k becomes u. And w came late: it's j plus the Rooster.</td>
+<td><b>The Barn, k to t</b><br>Add Mother Hen, always in cup 3. So a becomes k, b becomes l, and so on.</td>
+<td><b>The Yard, u to z</b><br>Add the Rooster, always in cup 6. So k becomes u. And w came late: it's j plus the Rooster.</td>
 </tr>
 </table>
 
-So a child doesn't memorise 26 separate patterns. They learn ten, then two small changes.
+So the child doesn't have to memorise 26 separate patterns. They learn ten, then two small changes.
 
-## What's different
+## Features
 
-Parts of this already exist. Some apps let children feel Braille dots through vibration, some teach letters with lessons or games, some are free, and some work offline. Each of these pieces has been done before.
+**Playing**
+- Every cup answers the finger: a buzz for a chick, a soft tap for an empty cup, and a short break between two chicks side by side so they don't feel like one.
+- The app speaks every step, from "Start at the top-left corner" to "You found all 4 chicks!", and stays quiet while the child explores.
+- The storyteller, the chicks, a clucking Mother Hen and a crowing Rooster each have their own voice. A lullaby ends the session.
+- The answer is never "wrong". It's "The chicks are still sleeping. Let's feel again!"
+- Hatched chicks join the child's farm. Rewards never buzz, so a buzz always means a dot.
 
-What's different is that Braille Coop puts them together in one free, offline web page that a family can open on the phone they already have:
+**Helping**
+- The Farmer sees the letter, its dots and every spoken line. **Yes!** hatches the eggs, **Again** gives another try, and **Tell me** says the letter and its cups.
+- Type this week's lesson or the child's name, and those letters become the session.
+- The practice record shows each letter as Discovering, Practicing or Familiar, so a teacher can see what happened between lessons.
+- On a phone, buttons need a half-second hold, so a child's hand can't press them by accident.
 
-1. **The child explores by touch.** The phone buzzes under the finger in the cups that hold a dot.
-2. **The helper doesn't need Braille.** The helper sees the answer on screen, confirms it, and plays a real part in the story.
-3. **The story follows the alphabet.** The rules of the story, such as "a plus cup 3 is k", are the real rules of Braille, so the child learns the pattern and not just 26 separate shapes.
-4. **It opens from a link.** Nothing to install, no account, no subscription, and it keeps working offline after one visit.
+**Learning**
+- A new letter is felt and named first, and asked for later. Repeating a name doesn't count as knowing it.
+- Letters that needed help come back first in the next session, then new ones, then the least practised.
+- Sessions are short: eight rounds at most, in shuffled order.
 
-## Every feature
-
-### For the child
-
-- **Every cup speaks up.** A chick buzzes (or cheeps), an empty cup taps. Two chicks side by side get a short break, so they never feel like one.
-- **"You found all 4 chicks!"** A chime tells the child they've found everything. Until then, nothing new is said while they explore.
-- **Always a place to start.** "Start at the top-left corner. That's cup 1!" The first lesson also teaches the way down: 1, 2, 3, then 4, 5, 6.
-- **Hatching.** The shells crack, the chicks peep and join the farm. Rewards never buzz, so a buzz always means a dot.
-- **Four characters.** The storyteller, the chicks, Mother Hen (who clucks first) and the Rooster (who crows). A lullaby ends the session.
-- **Never "wrong".** It's "The chicks are still sleeping. Let's feel again!"
-- **Voice answers (optional).** The child can tell the phone instead. It understands "bee", "it's the letter B", "B for ball" and "cup three", and repeats what it heard if that isn't the answer.
-
-### For the helper, the Farmer
-
-- **The answer is on screen,** and every spoken line is written out. **Yes!** hatches the eggs, **Again** lets the child feel the letter once more, and **Tell me** says the letter and its cups.
-- **Press and hold.** On a phone, buttons fill up for half a second, so a child's hand can't press them by accident.
-- **Your own letters.** Pick a place, or type this week's lesson or the child's name. "Mina" becomes a session of m, i, n and a.
-- **Practice record.** Each letter shows its dots and a level: Discovering, Practicing or Familiar (three in a row without help).
-- **It remembers.** The farm, the record and the settings are there next time. One button resets the farm and the record.
-
-### How it teaches
-
-- **Teach first, then ask.** A new letter is felt and named, then asked for later in the session. Repeating a name doesn't count as knowing it.
-- **Mother Hen's challenge.** "Something changed! Which cup is new?" New letters grow out of ones the child has met.
-- **Hard letters come back first,** then new ones, then the least practised. The order is shuffled, so the alphabet gives nothing away.
-- **Short sessions.** Eight rounds at most, then bedtime. The Farmer can finish early.
-
-### For every child and every phone
-
-- **Some sight?** Hide the answer. The Farmer holds a button to peek.
-- **Sensitive to sound?** Quiet mode is softer and skips the crack.
-- **TalkBack.** The app says and shows how to pause it and bring it back. Turn off the app's own voice, and a screen reader can read the story instead.
-- **No buzzer?** A wiggle check at the start finds out. iPhones and laptops cheep instead.
-- **Feel it your way.** Three buzz patterns and three lengths of break.
-- **Easy to see and press.** Strong contrast, large buttons, Atkinson Hyperlegible type, and no animation if the device asks for less.
+**Fitting the child and the phone**
+- Children with some sight: hide the answer, and the Farmer holds a button to peek.
+- Children sensitive to sound: a quiet mode, softer and without the crack of the eggs.
+- TalkBack users: spoken and written steps to pause it and bring it back. With the app's own voice off, a screen reader can read the story.
+- Three buzz patterns and three lengths of break. A wiggle check finds out if the phone can buzz, and if it can't, the chicks cheep.
+- Voice answers understand "bee", "it's the letter B", "B for ball" and "cup three". If the phone hears another letter, it repeats it back and lets the child try again.
+- All six screens score 100 for accessibility in Lighthouse.
 
 <details>
-<summary><b>Small things that took care</b></summary>
+<summary>And the small things</summary>
 
 - A resting palm is ignored. The app follows the finger that is exploring.
-- The cups never move, whatever the text below them says.
-- The buzz stops if a call comes in, the app closes or the phone turns sideways. No single buzz lasts over a second.
+- The cups never move or change size during practice.
+- The buzz stops when the finger lifts, a call comes in, the app closes or the phone turns sideways. No single buzz lasts over a second.
 - During practice the screen stays awake, the app goes fullscreen, and Android's Back and long press do nothing. The Farmer leaves with Finish.
-- A tap on the Farmer's strip skips the talking.
 - Turned sideways, the phone asks to be turned back.
-- Families who come back hear how many chicks they have, and skip the setup.
-- Lifting a finger after Finish can't press Reset by mistake.
-- If the phone can't listen, the Yes button comes back. If the browser can't listen at all, the voice controls are hidden.
-- A beep tells the child when the phone is listening.
+- A tap on the Farmer's strip skips the talking.
+- A beep tells the child when the phone is listening. If it can't listen, the Yes button comes back. Browsers without speech recognition don't show the voice controls.
+- Families who come back hear how many chicks they have, and skip the setup. One button resets the farm and the record.
+- Letters with accents work: Zoë practises z, o and e.
+- Laptops skip the buzz and TalkBack screens.
 - It can be added to the home screen like an app.
-- Accents are fine: Zoë practises z, o and e.
-- A laptop skips the buzz and TalkBack screens.
-- Damaged saved data can't break the app.
-- `?lab` opens a test bench for buzz patterns.
+- Damaged saved data can't break it.
+- It uses Atkinson Hyperlegible, a typeface made for low vision, and shows no animation if the device asks for less.
 
 </details>
 
 ### Privacy
 
-No accounts, no analytics, and progress stays on the device. **One exception:** voice answers are off by default, and if you turn them on, your browser may send your child's voice to Google or Apple to understand it. The app says so where you switch it on.
+There are no accounts and no analytics, and progress stays on the device. The one exception is voice answers. They are off by default. If you turn them on, your browser may send your child's voice to Google or Apple to understand it, and the app says so right there.
 
-## A session, screen by screen
+## Screenshots
 
 <table>
 <tr>
@@ -160,41 +131,34 @@ No accounts, no analytics, and progress stays on the device. **One exception:** 
 <td width="25%"><img src="docs/bedtime.png" width="200" alt="Bedtime. Mother Hen and two chicks sleep in a nest under the moon. You have 46 chicks on your farm. The practice record starts below."></td>
 </tr>
 <tr>
-<td><b>1. Wiggle check</b><br>Can this phone buzz?</td>
-<td><b>2. Set up</b><br>A place, or your own letters</td>
-<td><b>3. Get ready</b><br>Pause TalkBack</td>
-<td><b>4. Bedtime</b><br>The farm and the record</td>
+<td>Can this phone buzz?</td>
+<td>Pick a place, or type a name</td>
+<td>Pause TalkBack and start</td>
+<td>Good night, and the record</td>
 </tr>
 </table>
 
-## How it meets the judging criteria
+## Getting started
 
-| Criterion | Our answer | Where to look |
-|---|---|---|
-| **Barrier removed** | Practice at home stalls when nobody there reads Braille. Here, a sighted helper who doesn't can run it. | [How it helps](#how-it-helps) |
-| **Learning value** | Letters are taught, then asked for, then linked: a plus cup 3 is k. | [The story is the lesson](#the-story-is-the-lesson) |
-| **Inclusive experience** | Touch, sound and speech come first. It adapts to some sight, sound sensitivity, TalkBack, phones that can't buzz and no internet. | [Every feature](#every-feature) |
-| **Working prototype** | All 26 letters can be played, on phones and laptops, and every claim in the numbers below can be checked. | [Run it](#run-it) |
+There's nothing to install or build. Serve the folder with any static server and open http://localhost:8137:
 
-## The numbers
+```
+python -m http.server 8137
+```
 
-| Number | What it means |
+| Device | What you get |
 |---|---|
-| **26** letters, **3** places | The whole alphabet can be played |
-| **148 kB** | The whole app, fonts included, before compression |
-| **0** | App dependencies, build steps and audio files. Pictures are drawn in code and sounds are made in the browser. Only the tests use outside tools: Puppeteer, Playwright, axe and Lighthouse. |
-| **174 of 174** | Browser checks pass, in Chrome, Firefox and Safari's engine |
-| **1,500** | Random touches, palms, buttons and interruptions in a row, without one buzz on an empty cup |
-| **100 / 100** | Lighthouse accessibility on all **6** screens, and no axe violations |
-| **22** sessions | What a simulated family that always answers Yes needs to make all 26 letters Familiar. It tests the practice plan, not real learning. |
+| Android, Chrome | Vibration. This is the real experience. |
+| iPhone | Sound: the chicks cheep |
+| Laptop | Sound: slide the mouse over the cups, or hold keys `1` to `6` |
 
-Measured on 15 December 2026, on a laptop, with the tests in this repository.
+**On a laptop, try being the child.** Tick "hide the answer" in the setup, close your eyes and slide the mouse over the cups. Name the letter, then hold the peek button to check. `Y` or `Enter` is Yes, `A` is Again, `T` is Tell me, and `V` listens once voice answers are on.
+
+<p><img src="docs/laptop.png" width="700" alt="Braille Coop on a laptop. The egg carton with the letter g is on the left. The Farmer's question, the buttons and the keyboard help are on the right."></p>
 
 ## How it's built
 
-Plain HTML, CSS and JavaScript. No framework, because an old phone with little data should still open it fast.
-
-**One round of practice**
+Plain HTML, CSS and JavaScript, with no framework and no dependencies, because it has to open fast on a slow phone. The pictures are drawn in code and the sounds are made in the browser, so a family on limited data doesn't download photos or recordings.
 
 ```mermaid
 flowchart LR
@@ -213,9 +177,19 @@ flowchart LR
   class yes,help farmer
 ```
 
-Yellow is the child's side, teal is the Farmer's.
+| File | What it holds |
+|---|---|
+| `letters.js` | The a–z dot table and the three places |
+| `logic.js` | Practice levels, letter choice, finger tracking, matching a spoken answer |
+| `story.js` | Every spoken line |
+| `art.js` | Every picture, drawn as SVG |
+| `app.js` | Touch, sound, speech and screens |
+| `sw.js` | Offline cache |
 
-**The code behind it**
+<details>
+<summary>How the code fits together</summary>
+
+The main path through `app.js`, from a [graphify](https://github.com/safishamsi/graphify) scan. The three yellow functions have the most connections: touch, practice and story.
 
 ```mermaid
 flowchart TD
@@ -242,54 +216,20 @@ flowchart TD
   class play,enterCup,say hub
 ```
 
-This is the main path from a [graphify](https://github.com/safishamsi/graphify) scan of the six scripts, which found 80 parts and 152 links. Three functions have the most links, and they are the three things the app does: `enterCup()` is touch, `say()` is the story and `play()` is the practice.
+</details>
 
-| File | What it holds |
-|---|---|
-| `letters.js` | The a–z dot table and the three places |
-| `logic.js` | Practice levels, letter choice, finger tracking, matching a spoken answer |
-| `story.js` | Every spoken line |
-| `art.js` | Every picture, drawn as SVG |
-| `app.js` | Touch, sound, speech and screens |
-| `sw.js` | Offline cache |
+**What a real phone taught us.** Our Samsung Galaxy A34 kept buzzing after being told to stop, so the app now ends a buzz by playing a 1 ms one over it. A resting palm stole the touch from the finger, so the app learned to follow the touch that really travels. And starting at cup 1, in the top corner, pulled down the notification bar, so practice is fullscreen.
 
-**What a real phone taught us** (a Samsung Galaxy A34)
+### Tests
 
-- It kept buzzing after being told to stop. So the app stops a buzz by playing a 1 ms one over it.
-- A resting palm is never quite still, and it stole the touch from the finger. So the app now follows the touch that really travels.
-- Starting at cup 1, in the top corner, pulled down the notification bar. So practice is fullscreen.
-
-## Run it
-
-There is nothing to install or build. Serve the folder with any static server, then open http://localhost:8137:
-
-```
-python -m http.server 8137
-```
-
-Opening `index.html` directly also works, but without offline support.
-
-| Device | What you get |
-|---|---|
-| **Android, Chrome** | Vibration. This is the real experience. |
-| **iPhone** | Sound: chicks cheep instead of buzzing |
-| **Laptop** | Sound: slide the mouse over the cups, or hold keys `1` to `6` |
-
-<p><img src="docs/laptop.png" width="760" alt="Braille Coop on a laptop. The egg carton with the letter g is on the left. The Farmer's question, the buttons and the keyboard help are on the right."></p>
-
-**Judging on a laptop? Play the child.** Tick "hide the answer" in the setup, turn the sound on, close your eyes and slide the mouse over the cups. Name the letter, then hold the peek button to check.
-
-Keys: `Y` or `Enter` is Yes, `A` is Again, `T` is Tell me, and `V` listens for an answer once voice answers are on.
-
-<details>
-<summary><b>Run the tests</b></summary>
+The tests play whole sessions by touch, mouse and keyboard, in Chrome, Firefox and Safari's engine. All 174 browser checks pass. One of them plays 1,500 random steps of fingers, palms, buttons and interruptions, and makes sure an empty cup never buzzes.
 
 ```
 node tests/letters.test.js
 node tests/logic.test.js
 ```
 
-The browser tests play whole sessions with touch, mouse and keyboard, then play at random and run the accessibility checks. They need Chrome, and the app served on port 8137:
+The browser tests need Chrome, and the app served on port 8137:
 
 ```
 cd tests/browser
@@ -298,41 +238,33 @@ npx playwright install webkit firefox
 npm test
 ```
 
-</details>
+When you change a file, also change `VERSION` in `sw.js`, or phones keep the old copy. Offline use needs HTTPS or localhost. Add `?lab` to the address to compare buzz patterns on any letter. Lab play doesn't change the farm or the record, but the pattern and break you pick stay on.
 
-<details>
-<summary><b>Change the code</b></summary>
+## Limitations
 
-- When you change a file, also change `VERSION` in `sw.js`, or phones keep the old copy.
-- Offline use needs HTTPS (or localhost) and one visit.
-- Add `?lab` to the address to compare buzz patterns and breaks on any letter. Lab play doesn't change the farm or the record, but the pattern and break you pick stay on.
-
-</details>
-
-## Limits
-
-- **This is practice between lessons,** not a replacement for physical Braille or a teacher.
-- **A buzz isn't a bump.** The whole phone vibrates. The child learns where the dots are, not how they feel on paper.
-- **It hasn't been tested with blind children, Braille readers or TalkBack users yet.** So far it has been tried on one Android phone and in automated tests.
-- **It assumes a sighted helper.** A blind parent isn't well served yet.
-- TalkBack has to be paused during practice. iPhones can't vibrate from a web page.
+- This is practice between lessons, not a replacement for physical Braille or a teacher.
+- A buzz isn't a bump. The whole phone vibrates, so the child learns where the dots are, not how they feel on paper.
+- It hasn't been tested with blind children, Braille readers or TalkBack users yet, and so far on only one Android phone.
+- It assumes a sighted helper, and TalkBack has to be paused during practice.
 - Voice answers usually need internet and can mishear letters that rhyme, such as b, d and e. They don't work in Firefox.
 - The practice record shows what the helper tapped or the phone heard. It isn't proof of learning.
 - Letters a–z only: no contractions, numbers or punctuation.
 
 ## What's next
 
-1. **Test with blind children, Braille readers and teachers,** and change what doesn't work for them.
-2. **An Audio Farmer,** so a blind parent can be the helper too.
-3. **Tuck the Chicks In:** the child makes a letter, and the app checks it.
-4. **Numbers, short words and other Braille codes.**
+- Test with blind children, Braille readers and teachers, and on the cheapest phones we can find
+- An audio mode for the Farmer, so a blind parent can be the helper too
+- A round where the child makes the letter, and the app checks it
+- Numbers, short words and other Braille codes
 
 ## Credits
 
 - Vibration Braille: V-Braille (Jayant, Acuario, Johnson, Hollier and Ladner, ASSETS 2010).
 - The egg carton as a Braille cell: [an activity for Braille students](https://www.pathstoliteracy.org/well-just-cracks-me/) on Paths to Literacy.
 - The letter table was checked against [liblouis](https://github.com/liblouis/liblouis) (`latinLetterDef6Dots.uti`).
-- Fonts: [Gabarito](https://github.com/naipefoundry/gabarito) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), both under the SIL Open Font License (see `fonts/`). Atkinson Hyperlegible is the Braille Institute's typeface for readers with low vision.
+- Fonts: [Gabarito](https://github.com/naipefoundry/gabarito) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), both under the SIL Open Font License (see `fonts/`).
 - No third-party code in the app. Pictures and sounds were made for this project.
 
-MIT license.
+## License
+
+[MIT](LICENSE)
