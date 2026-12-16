@@ -26,7 +26,7 @@ Built for AccessED Hacks.
 
 ## Why we built it
 
-A blind child learns Braille by practising, and some students in the US get [less than two to three hours](https://www.npr.org/2024/08/19/1198910588/braille-education-teachers-literacy) of Braille teaching a week. The rest has to happen at home, and that usually takes things the family doesn't have:
+A blind child learns Braille by practising, and the tools for that cost money. In [one study in Bangladesh](https://www.tbsnews.net/node/1124151), three in four visually impaired students were held back by the cost of assistive technology. Lessons are short even in richer countries: some students in the US get [less than two to three hours](https://www.npr.org/2024/08/19/1198910588/braille-education-teachers-literacy) of Braille teaching a week. The rest has to happen at home, and that usually takes things the family doesn't have:
 
 | Practice at home usually takes | With Braille Coop |
 |---|---|
